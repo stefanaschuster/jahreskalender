@@ -1,5 +1,5 @@
 "use strict";
-/* Anmelden über racedat (Single Sign-on); Passwort-Anmeldung nur noch für den Notfall-Admin */
+/* Anmelden über racedat (Single Sign-on) */
 document.head.append(Object.assign(document.createElement("script"), { src: "/static/foot.js" }));
 const $ = (id) => document.getElementById(id);
 const t = (key, vars) => i18n.t(key, vars);
@@ -7,7 +7,6 @@ const textsReady = new Promise((r) => document.addEventListener("i18n", r, { onc
 
 // Einladungslink (#join=…): nach der Anmeldung über /join/<code> zurück zur Gruppe
 const join = (location.hash.match(/^#join=([A-Za-z0-9_-]{8,32})$/) || [])[1] || "";
-const keepHash = join ? `#join=${join}` : "";
 $("login-join").hidden = !join;
 $("sso-go").href = "/login/racedat?next=" + encodeURIComponent(join ? `/join/${join}` : "/");
 
@@ -31,34 +30,10 @@ function draw() {
 }
 document.addEventListener("i18n", draw);
 
-function errorText(detail, status) {
-  if (typeof detail === "string") return t(detail);
-  if (detail && typeof detail === "object" && !Array.isArray(detail) && detail.key) return t(detail.key, detail.values);
-  return t("err.http", { status });
-}
-
-$("f-login").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = e.target, err = f.querySelector(".error"), btn = f.querySelector("[type=submit]");
-  err.hidden = true;
-  btn.disabled = true;
-  try {
-    const res = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: f.username.value, password: f.password.value }) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(errorText(data.detail, res.status));
-    location.href = "/" + keepHash;
-  } catch (ex) {
-    err.textContent = ex instanceof TypeError ? t("err.offline") : ex.message;
-    err.hidden = false;
-  } finally { btn.disabled = false; }
-});
-
 (async function init() {
   await textsReady;
   try { cfg = await (await fetch("/api/config")).json(); } catch { cfg = {}; }
   $("sso-box").hidden = cfg.sso === false;
   $("sso-off").hidden = cfg.sso !== false;
-  if (cfg.sso === false) $("local-box").open = true;
   draw();
 })();

@@ -65,7 +65,6 @@
     <label class="m-row" id="m-only-mine-row"><span data-i18n="m.only_mine"></span><input type="checkbox" id="m-only-mine"></label>
     <a class="m-row" id="m-admin" href="/admin" data-i18n="top.admin" hidden></a>
     <button class="m-row" id="m-feed" data-i18n="feed.title"></button>
-    <button class="m-row" id="m-password" data-i18n="pw.title"></button>
     <a class="m-row" href="/?ansicht=desktop" data-i18n="m.desktop"></a>
     <button class="m-row" id="m-logout" data-i18n="btn.logout"></button>
     <a class="m-row" id="m-login" href="/login" data-i18n="btn.login" hidden></a>
@@ -129,22 +128,6 @@
     <p class="error" id="e-error" hidden></p>
     <button type="submit" class="btn primary" data-i18n="btn.save"></button>
     <button type="button" class="btn m-close" data-close data-i18n="btn.cancel"></button>
-  </form>
-</dialog>
-
-<!-- Passwort ändern -->
-<dialog class="sheet" id="m-pw">
-  <form class="sheet-body">
-    <h2 data-i18n="pw.title"></h2>
-    <div class="pw-fields" data-fields>
-      <label><span data-i18n="pw.old"></span> <input name="old_password" type="password" autocomplete="current-password" required></label>
-      <label><span data-i18n="pw.new"></span> <input name="new_password" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
-      <label><span data-i18n="pw.new2"></span> <input name="new_password2" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
-    </div>
-    <p class="ok" data-ok data-i18n="pw.ok" hidden></p>
-    <p class="error" hidden></p>
-    <button type="submit" class="btn primary" data-i18n="btn.save"></button>
-    <button type="button" class="btn m-close" data-close data-i18n="btn.close"></button>
   </form>
 </dialog>
 

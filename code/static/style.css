@@ -453,9 +453,6 @@ select.vis-select { padding: 7px 9px; border-left: 6px solid var(--c, var(--line
 .login-card #sso-box p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
 .login-card #sso-new { margin-top: 12px; }
 .login-card #sso-new a { color: var(--offen); }
-.local-login { margin-top: 22px; border-top: 1px solid var(--line, #ddd); padding-top: 10px; }
-.local-login summary { cursor: pointer; color: var(--muted); }
-.local-login form { margin-top: 10px; }
 .login-links a[hidden] { display: none; }
 .legal-links-foot { margin: 14px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 .legal-links-foot a, .app-foot a { color: var(--muted); }

@@ -2,7 +2,7 @@
 nativeai: uvicorn startet app:app in code/.
 
 Anmeldung über racedat (Single Sign-on): /login/racedat → RACEDAT_URL/sso/jahresplaner → /sso?token=…
-Eigene Konten gibt es nur noch für den Notfall-Admin aus .env (ADMIN_USER, ADMIN_PASSWORD).
+Eigene Konten mit Passwort gibt es nicht; ältere Konten werden per E-Mail übernommen.
 .env: RACEDAT_URL (z. B. https://racedat.de), SSO_SECRET (gleicher Wert wie in der .env von racedat)."""
 import base64
 import datetime as dt
@@ -42,29 +42,10 @@ MAX_GROUPS_PER_USER = 30
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{2,64}$")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
-MIN_PW = 8
 RACEDAT_URL = os.environ.get("RACEDAT_URL", "").strip().rstrip("/")
 SSO_SECRET = os.environ.get("SSO_SECRET", "").strip()
 SSO_AUD = "jahresplaner"
 SSO_MAX_AGE = 120                        # Token aus racedat gilt höchstens so lange (Sekunden)
-
-
-def _bootstrap_admin(con) -> None:
-    """Admin aus .env (ADMIN_USER, ADMIN_PASSWORD) anlegen, falls es diesen Benutzer noch nicht gibt.
-    Ein bestehender Benutzer wird nicht verändert."""
-    name = os.environ.get("ADMIN_USER", "").strip()
-    pw = os.environ.get("ADMIN_PASSWORD", "")
-    if not name or con.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone():
-        return
-    if not NAME_RE.match(name) or len(pw) < MIN_PW:
-        print(f"ADMIN_USER/ADMIN_PASSWORD ungültig (Name 2–64 Zeichen A–Z a–z 0–9 . _ -, Passwort ≥ {MIN_PW} Zeichen)")
-        return
-    con.execute("INSERT INTO users (username, pw_hash, is_admin) VALUES (?, ?, 1)", (name, db.hash_password(pw)))
-    print(f"Erster Admin angelegt: {name}")
-
-
-def _admin_name() -> str:
-    return os.environ.get("ADMIN_USER", "").strip()
 
 
 def _init_sso(con) -> None:
@@ -75,9 +56,12 @@ def _init_sso(con) -> None:
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_racedat ON users(racedat_id) WHERE racedat_id IS NOT NULL")
     con.execute("CREATE TABLE IF NOT EXISTS sso_nonces (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)")
     con.execute("DELETE FROM sso_nonces WHERE expires < ?", (int(time.time()),))
-    # Selbst-Registrierung und Passwort-Links gibt es nicht mehr
+    # Selbst-Registrierung, Passwort-Links und Passwörter gibt es nicht mehr
     con.execute("DELETE FROM registrations")
     con.execute("DELETE FROM pw_resets")
+    con.execute("UPDATE users SET pw_hash = '' WHERE pw_hash != ''")
+    # Sitzungen nicht verknüpfter Konten (z. B. früherer Notfall-Admin) beenden
+    con.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE racedat_id IS NULL)")
 
 
 def _init_eventmanager(con) -> None:
@@ -105,7 +89,6 @@ async def lifespan(app: FastAPI):
         _init_eventmanager(con)
         _init_sso(con)
         con.execute("DELETE FROM activity WHERE ts < datetime('now', ?)", (f"-{ACTIVITY_DAYS} days",))
-        _bootstrap_admin(con)
     yield
 
 
@@ -125,7 +108,7 @@ class User(BaseModel):
     username: str
     is_admin: bool
     managed: list[int] = []              # Veranstalter, für die der Benutzer Eventmanager ist
-    racedat: bool = False                # Konto kommt aus racedat (sonst Notfall-Admin)
+    racedat: bool = False                # Konto kommt aus racedat (sonst älteres, noch nicht verknüpftes Konto)
 
 
 def _user_from_request(request: Request) -> Optional[User]:
@@ -189,41 +172,6 @@ def _require_json(request: Request) -> None:
         raise err(415, "err.json_expected")
 
 
-_fails: dict[str, list[float]] = defaultdict(list)
-MAX_FAILS, WINDOW = 10, 600
-
-
-class LoginIn(BaseModel):
-    username: str = Field(max_length=64)
-    password: str = Field(max_length=256)
-
-
-@app.post("/api/login", dependencies=[Depends(_require_json)])
-def login(data: LoginIn, request: Request, response: Response):
-    ip = _ip(request)
-    now = time.time()
-    _fails[ip] = [t for t in _fails[ip] if now - t < WINDOW]
-    if len(_fails[ip]) >= MAX_FAILS:
-        log(request, None, "login_gesperrt", username=data.username.strip())
-        raise err(429, "err.too_many_fails")
-
-    name = data.username.strip()
-    with db.connect() as con:
-        # Passwort-Anmeldung nur noch für den Notfall-Admin aus .env; alle anderen melden sich über racedat an
-        admin = _admin_name()
-        row = con.execute("SELECT id, pw_hash FROM users WHERE username = ? AND racedat_id IS NULL",
-                          (name,)).fetchone() if admin and name.lower() == admin.lower() else None
-        ok = db.verify_password(data.password, row["pw_hash"] if row else db.DUMMY_HASH) and row is not None
-        if not ok:
-            _fails[ip].append(now)
-            log(request, None, "login_fehlgeschlagen", username=name)
-            raise err(401, "err.bad_login")
-        token = _start_session(con, row["id"], request, response)
-    _fails.pop(ip, None)
-    log(request, _user_from_token(token), "login", request.headers.get("user-agent", "")[:200])
-    return {"ok": True}
-
-
 def _start_session(con, user_id: int, request: Request, response: Response) -> str:
     token = secrets.token_urlsafe(32)
     con.execute("DELETE FROM sessions WHERE expires_at <= datetime('now')")
@@ -251,31 +199,7 @@ def logout(request: Request, response: Response):
 def me(user: User = Depends(viewer)):
     out = user.model_dump()
     out["managed_organizers"] = out.pop("managed")
-    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS,
-            "local": user.id != 0 and not user.racedat}
-
-
-class OwnPasswordIn(BaseModel):
-    old_password: str = Field(max_length=256)
-    new_password: str = Field(max_length=256)
-
-
-@app.post("/api/password", dependencies=[Depends(_require_json)])
-def change_password(data: OwnPasswordIn, request: Request, user: User = Depends(current_user)):
-    """Eigenes Passwort ändern (nur Notfall-Admin). Andere Sitzungen werden beendet, die aktuelle bleibt."""
-    if user.racedat:
-        raise err(403, "err.pw_racedat")
-    if len(data.new_password) < MIN_PW:
-        raise err(400, "err.new_pw_short", n=MIN_PW)
-    with db.connect() as con:
-        row = con.execute("SELECT pw_hash FROM users WHERE id = ?", (user.id,)).fetchone()
-        if not db.verify_password(data.old_password, row["pw_hash"]):
-            log(request, user, "passwort_fehlgeschlagen")
-            raise err(400, "err.old_pw_wrong")
-        con.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (db.hash_password(data.new_password), user.id))
-        con.execute("DELETE FROM sessions WHERE user_id = ? AND token != ?", (user.id, request.cookies.get(COOKIE)))
-    log(request, user, "passwort_geaendert")
-    return {"ok": True}
+    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS}
 
 
 # ---------- Anmeldung über racedat (Single Sign-on) ----------
@@ -353,9 +277,8 @@ def _sso_username(con, name: str, email: str) -> str:
         base = _slug(email.split("@")[0])
     if len(base) < 2:
         base = "fahrer"
-    admin = _admin_name().lower()
     cand, n = base, 1
-    while cand.lower() == admin or con.execute("SELECT 1 FROM users WHERE username = ?", (cand,)).fetchone():
+    while con.execute("SELECT 1 FROM users WHERE username = ?", (cand,)).fetchone():
         n += 1
         cand = f"{base}-{n}"
     return cand
@@ -391,9 +314,9 @@ def sso(request: Request, token: str = ""):
         u = con.execute("SELECT id, username, is_admin FROM users WHERE racedat_id = ?", (rid,)).fetchone()
         action = "login"
         if not u and email:
-            # Bestehendes Konto mit gleicher Mail übernehmen (Markierungen, Gruppen, Events bleiben); nie den Notfall-Admin
-            u = con.execute("SELECT id, username, is_admin FROM users WHERE email = ? AND racedat_id IS NULL "
-                            "AND username != ?", (email, _admin_name())).fetchone()
+            # Bestehendes Konto mit gleicher Mail übernehmen (Markierungen, Gruppen, Events bleiben)
+            u = con.execute("SELECT id, username, is_admin FROM users WHERE email = ? AND racedat_id IS NULL",
+                            (email,)).fetchone()
             if u:
                 con.execute("UPDATE users SET racedat_id = ? WHERE id = ?", (rid, u["id"]))
                 action = "racedat_verknuepft"
@@ -1327,8 +1250,7 @@ def admin_users(_: User = Depends(admin_user)):
         for r in con.execute("SELECT m.user_id, o.id, o.name FROM organizer_managers m "
                              "JOIN organizers o ON o.id = m.organizer_id ORDER BY o.name COLLATE NOCASE"):
             orgs[r["user_id"]].append({"id": r["id"], "name": r["name"]})
-        return [{**dict(r), "organizers": orgs[r["id"]], "racedat": r["racedat_id"] is not None,
-                 "local": r["racedat_id"] is None and r["username"].lower() == _admin_name().lower()} for r in rows]
+        return [{**dict(r), "organizers": orgs[r["id"]], "racedat": r["racedat_id"] is not None} for r in rows]
 
 
 # ---------- Benutzerverwaltung (Admin) ----------

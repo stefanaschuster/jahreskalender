@@ -506,9 +506,7 @@ $("only-mine").addEventListener("change", (e) => {
   render();
 });
 
-setupPasswordDialog($("pw-dialog"), $("btn-password"));
 $("btn-feed").addEventListener("click", () => openFeedDialog(state.groups));
-$("pw-dialog").querySelector("[data-close]").addEventListener("click", () => $("pw-dialog").close());
 
 $("btn-logout").addEventListener("click", async () => {
   try { await api("POST", "/api/logout"); } finally { location.href = "/login"; }
@@ -563,7 +561,6 @@ document.addEventListener("i18n", () => {
     document.querySelector("#event-dialog .status-buttons").hidden = true;
     $("ev-guest").hidden = false;
   }
-  if (!state.me.guest && !state.me.local) $("btn-password").hidden = true;   // Passwort verwaltet racedat
   applyTexts();
   try { state.onlyMine = !state.me.guest && localStorage.getItem("kal-only-mine") === "1"; } catch {}
   $("only-mine").checked = state.onlyMine;

@@ -581,7 +581,7 @@ function syncManagerMenu() {
   const desktop = $("user-menu"), mobile = $("m-menu");
   if (desktop) {
     b = el("button", null, t("ref.my_organizers"));
-    desktop.insertBefore(b, $("btn-password"));
+    desktop.insertBefore(b, $("btn-logout"));
   } else if (mobile) {
     b = el("button", "m-row", t("ref.my_organizers"));
     mobile.querySelector(".sheet-body").insertBefore(b, $("m-feed"));
@@ -598,40 +598,6 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   showRef(b.dataset.refKind, Number(b.dataset.refId));
 });
-
-/* ---------- Eigenes Passwort ändern (Desktop + Handy) ---------- */
-function setupPasswordDialog(dialog, openBtn) {
-  const form = dialog.querySelector("form");
-  const err = form.querySelector(".error");
-  openBtn.addEventListener("click", () => {
-    form.reset();
-    err.hidden = true;
-    form.querySelector("[data-ok]").hidden = true;
-    form.querySelector("[data-fields]").hidden = false;
-    form.querySelector("[type=submit]").hidden = false;
-    dialog.showModal();
-    form.old_password.focus();
-  });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    err.hidden = true;
-    if (form.new_password.value !== form.new_password2.value) {
-      err.textContent = t("err.new_pw_mismatch");
-      err.hidden = false;
-      return;
-    }
-    try {
-      await api("POST", "/api/password", { old_password: form.old_password.value, new_password: form.new_password.value });
-      form.reset();
-      form.querySelector("[data-fields]").hidden = true;
-      form.querySelector("[type=submit]").hidden = true;
-      form.querySelector("[data-ok]").hidden = false;
-    } catch (ex) {
-      err.textContent = ex.message;
-      err.hidden = false;
-    }
-  });
-}
 
 /* ---------- Kalender-Abo (ICS-Feed) ----------
    Geheimer Link je Benutzer; Kalender-Apps rufen ihn regelmäßig ab. */

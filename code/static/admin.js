@@ -123,7 +123,7 @@ function shortUA(s) {
 const usersById = new Map();
 
 function roleText(u) {
-  const src = t(u.racedat ? "admin.src.racedat" : u.local ? "admin.src.local" : "admin.src.pending");
+  const src = t(u.racedat ? "admin.src.racedat" : "admin.src.pending");
   if (u.is_admin) return `${t("admin.role.admin")} · ${src}`;
   if (u.organizers.length) return `${t("admin.role.manager", { names: u.organizers.map((o) => o.name).join(", ") })} · ${src}`;
   return `${t("admin.role.user")} · ${src}`;
@@ -160,7 +160,7 @@ function manageCell(u) {
   const b = (label, action, cls) => { const x = el("button", `btn small ${cls || ""}`, label); x.type = "button"; x.dataset.action = action; td.append(x); return x; };
   // Konten kommen aus racedat: Passwort und Admin-Rolle werden dort verwaltet.
   // E-Mail nur für noch nicht verknüpfte Konten (wird bei der ersten racedat-Anmeldung mit dieser Mail übernommen).
-  if (!u.racedat && !u.local) b(t("admin.btn.email"), "email").title = t("admin.email_link_title");
+  if (!u.racedat) b(t("admin.btn.email"), "email").title = t("admin.email_link_title");
   const em = b(t("admin.btn.manager"), "em");
   em.disabled = u.is_admin;
   em.title = t(u.is_admin ? "admin.manager_admin" : "admin.manager_title");

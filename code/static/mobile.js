@@ -369,8 +369,6 @@ $("m-only-mine").addEventListener("change", (e) => {
   try { localStorage.setItem("kal-only-mine", state.onlyMine ? "1" : "0"); } catch {}
   render();
 });
-setupPasswordDialog($("m-pw"), $("m-password"));
-$("m-password").addEventListener("click", () => $("m-menu").close(), true);
 $("m-feed").addEventListener("click", () => { $("m-menu").close(); openFeedDialog(state.groups); });
 
 $("m-logout").addEventListener("click", async () => {
@@ -405,14 +403,13 @@ document.addEventListener("i18n", () => {
   state.year = state.me.year;
   if (state.me.guest) {                                          // ohne Konto: nur ansehen
     await loadGuestCfg();
-    for (const id of ["m-groups-btn", "m-only-mine-row", "m-feed", "m-password", "m-logout"]) $(id).hidden = true;
+    for (const id of ["m-groups-btn", "m-only-mine-row", "m-feed", "m-logout"]) $(id).hidden = true;
     $("m-login").hidden = false;
     $("m-register").hidden = !guestCfg.registration;
     document.querySelector(".m-legend .status-legend").hidden = true;
     $("guest-bar").hidden = false;
     $("d-guest").hidden = false;
   }
-  if (!state.me.guest && !state.me.local) $("m-password").hidden = true;    // Passwort verwaltet racedat
   applyTexts();
   applyRole();
   try { state.onlyMine = !state.me.guest && localStorage.getItem("kal-only-mine") === "1"; } catch {}
