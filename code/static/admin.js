@@ -52,6 +52,9 @@ const ACTIONS = {
   video_hochgeladen: "edit",
   video_entfernt: "bad",
   video_angesehen: "view",
+  racedat_neu: "ok",
+  racedat_verknuepft: "ok",
+  sso_ungueltig: "bad",
 };
 const PAGE = 200;
 const LIVE_MS = 10000;
@@ -120,9 +123,10 @@ function shortUA(s) {
 const usersById = new Map();
 
 function roleText(u) {
-  if (u.is_admin) return t("admin.role.admin");
-  if (u.organizers.length) return t("admin.role.manager", { names: u.organizers.map((o) => o.name).join(", ") });
-  return t("admin.role.user");
+  const src = t(u.racedat ? "admin.src.racedat" : u.local ? "admin.src.local" : "admin.src.pending");
+  if (u.is_admin) return `${t("admin.role.admin")} · ${src}`;
+  if (u.organizers.length) return `${t("admin.role.manager", { names: u.organizers.map((o) => o.name).join(", ") })} · ${src}`;
+  return `${t("admin.role.user")} · ${src}`;
 }
 
 async function loadUsers() {
@@ -154,9 +158,9 @@ function manageCell(u) {
   const td = el("td", "nowrap manage");
   const self = me && u.id === me.id;
   const b = (label, action, cls) => { const x = el("button", `btn small ${cls || ""}`, label); x.type = "button"; x.dataset.action = action; td.append(x); return x; };
-  b(t("admin.btn.pw"), "pw");
-  b(t("admin.btn.email"), "email");
-  b(t(u.is_admin ? "admin.btn.revoke" : "admin.btn.make"), "role").disabled = self && u.is_admin;
+  // Konten kommen aus racedat: Passwort und Admin-Rolle werden dort verwaltet.
+  // E-Mail nur für noch nicht verknüpfte Konten (wird bei der ersten racedat-Anmeldung mit dieser Mail übernommen).
+  if (!u.racedat && !u.local) b(t("admin.btn.email"), "email").title = t("admin.email_link_title");
   const em = b(t("admin.btn.manager"), "em");
   em.disabled = u.is_admin;
   em.title = t(u.is_admin ? "admin.manager_admin" : "admin.manager_title");
@@ -170,12 +174,9 @@ function manageCell(u) {
 
 async function manage(action, id, name, isAdmin, email) {
   try {
-    if (action === "pw") return openUserDialog({ id, name, mode: "pw" });
     if (action === "email") return openUserDialog({ id, name, mode: "email", email });
     if (action === "em") return openManagerDialog(usersById.get(String(id)));
-    if (action === "role") {
-      await send(`/api/admin/users/${id}/admin`, "PUT", { is_admin: !isAdmin });
-    } else if (action === "logout") {
+    if (action === "logout") {
       await send(`/api/admin/users/${id}/logout`, "POST");
     } else if (action === "del") {
       if (!confirm(t("admin.delete_user", { name }))) return;
@@ -186,51 +187,27 @@ async function manage(action, id, name, isAdmin, email) {
   } catch (err) { alert(err.message); }
 }
 
-/* Dialog: neuer Benutzer, Passwort setzen oder E-Mail setzen */
+/* Dialog: E-Mail eines noch nicht verknüpften Kontos setzen */
 let editing = null;
 function openUserDialog(target) {
-  editing = target || null;
-  const mode = editing ? editing.mode : "new";
+  editing = target;
   const f = $("user-form");
   f.reset();
   $("user-error").hidden = true;
   userHeading();
-  $("user-name-label").hidden = mode !== "new";
-  f.username.required = mode === "new";
-  $("user-admin-label").hidden = mode !== "new";
-  $("user-email-label").hidden = mode === "pw";
-  $("user-pw-label").hidden = mode === "email";
-  f.password.required = mode !== "email";
-  $("user-gen").hidden = mode === "email";
-  if (mode === "email") f.email.value = editing.email || "";
+  f.email.value = editing.email || "";
   $("user-dialog").showModal();
-  (mode === "pw" ? f.password : mode === "email" ? f.email : f.username).focus();
+  f.email.focus();
 }
 function userHeading() {
-  const mode = editing ? editing.mode : "new";
-  $("user-heading").textContent = mode === "pw" ? t("admin.pw_for", { name: editing.name })
-    : mode === "email" ? t("admin.email_for", { name: editing.name }) : t("admin.new_user");
+  if (editing) $("user-heading").textContent = t("admin.email_for", { name: editing.name });
 }
-function genPassword() {
-  const a = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const r = crypto.getRandomValues(new Uint32Array(14));
-  return Array.from(r, (n) => a[n % a.length]).join("");
-}
-$("btn-add-user").addEventListener("click", () => openUserDialog());
 $("user-close").addEventListener("click", () => $("user-dialog").close());
-$("user-gen").addEventListener("click", () => { $("user-form").password.value = genPassword(); });
 $("user-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    if (editing?.mode === "pw") {
-      await send(`/api/admin/users/${editing.id}/password`, "PUT", { password: f.password.value });
-    } else if (editing?.mode === "email") {
-      await send(`/api/admin/users/${editing.id}/email`, "PUT", { email: f.email.value.trim() });
-    } else {
-      await send("/api/admin/users", "POST", { username: f.username.value.trim(), email: f.email.value.trim(),
-        password: f.password.value, is_admin: f.is_admin.checked });
-    }
+    await send(`/api/admin/users/${editing.id}/email`, "PUT", { email: f.email.value.trim() });
     $("user-dialog").close();
     await loadUsers();
     await pollNew();

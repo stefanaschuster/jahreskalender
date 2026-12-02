@@ -412,6 +412,7 @@ document.addEventListener("i18n", () => {
     $("guest-bar").hidden = false;
     $("d-guest").hidden = false;
   }
+  if (!state.me.guest && !state.me.local) $("m-password").hidden = true;    // Passwort verwaltet racedat
   applyTexts();
   applyRole();
   try { state.onlyMine = !state.me.guest && localStorage.getItem("kal-only-mine") === "1"; } catch {}

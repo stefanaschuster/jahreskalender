@@ -23,7 +23,6 @@
   <section>
     <div class="section-head">
       <h2 data-i18n="admin.users"></h2>
-      <button class="btn primary" id="btn-add-user" data-i18n="admin.add_user"></button>
     </div>
     <div class="table-wrap">
       <table class="data" id="users">
@@ -114,13 +113,10 @@
       <h2 id="user-heading"></h2>
       <button type="button" class="btn icon" id="user-close" data-i18n-attr="aria-label:btn.close">✕</button>
     </header>
-    <label id="user-name-label"><span data-i18n="admin.f.name"></span> <input name="username" maxlength="64" pattern="[A-Za-z0-9._\-]{2,64}" autocomplete="off" data-i18n-attr="title:login.username_rule" required></label>
     <label id="user-email-label"><span data-i18n="admin.f.email"></span> <input name="email" type="email" maxlength="254" autocomplete="off"></label>
-    <label id="user-pw-label"><span data-i18n="admin.f.pw"></span> <input name="password" type="text" minlength="8" maxlength="256" autocomplete="new-password" required></label>
-    <label class="toggle" id="user-admin-label"><input type="checkbox" name="is_admin"> <span data-i18n="admin.f.admin"></span></label>
+    <p class="muted small" data-i18n="admin.email_link_hint"></p>
     <p class="error" id="user-error" hidden></p>
     <footer>
-      <button type="button" class="btn" id="user-gen" data-i18n="admin.gen_pw"></button>
       <button type="submit" class="btn primary" data-i18n="btn.save"></button>
     </footer>
   </form>

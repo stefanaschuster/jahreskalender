@@ -32,8 +32,8 @@ const LEGAL_DATA = {
   betriebsart_en: "Privately run, non-commercial project.",
 
   // --- Datum der letzten Aktualisierung der Datenschutzerklärung ---
-  stand: "November 2026",
-  stand_en: "November 2026",
+  stand: "Dezember 2026",
+  stand_en: "December 2026",
 };
 
 // Füllt alle Elemente mit data-legal="<key>" mit dem jeweiligen Wert.

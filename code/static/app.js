@@ -563,6 +563,7 @@ document.addEventListener("i18n", () => {
     document.querySelector("#event-dialog .status-buttons").hidden = true;
     $("ev-guest").hidden = false;
   }
+  if (!state.me.guest && !state.me.local) $("btn-password").hidden = true;   // Passwort verwaltet racedat
   applyTexts();
   try { state.onlyMine = !state.me.guest && localStorage.getItem("kal-only-mine") === "1"; } catch {}
   $("only-mine").checked = state.onlyMine;

@@ -1,15 +1,25 @@
 """racingkalender.de – Jahreskalender mit öffentlichen, Gruppen- und privaten Events.
-nativeai: uvicorn startet app:app in code/."""
+nativeai: uvicorn startet app:app in code/.
+
+Anmeldung über racedat (Single Sign-on): /login/racedat → RACEDAT_URL/sso/jahresplaner → /sso?token=…
+Eigene Konten gibt es nur noch für den Notfall-Admin aus .env (ADMIN_USER, ADMIN_PASSWORD).
+.env: RACEDAT_URL (z. B. https://racedat.de), SSO_SECRET (gleicher Wert wie in der .env von racedat)."""
+import base64
 import datetime as dt
 import hashlib
+import hmac
+import json
 import os
 import re
 import secrets
+import sqlite3
 import time
+import unicodedata
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal, Optional
+from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
@@ -18,7 +28,6 @@ from pydantic import BaseModel, Field, field_validator
 
 import db
 import ics
-import mail
 from texts import T, lang_of
 
 YEAR = int(os.environ.get("KAL_YEAR", "2027"))
@@ -34,8 +43,10 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._-]{2,64}$")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 MIN_PW = 8
-REGISTER_HOURS = 24                      # Gültigkeit des Bestätigungslinks
-RESET_HOURS = 1                          # Gültigkeit des Passwort-Links
+RACEDAT_URL = os.environ.get("RACEDAT_URL", "").strip().rstrip("/")
+SSO_SECRET = os.environ.get("SSO_SECRET", "").strip()
+SSO_AUD = "jahresplaner"
+SSO_MAX_AGE = 120                        # Token aus racedat gilt höchstens so lange (Sekunden)
 
 
 def _bootstrap_admin(con) -> None:
@@ -50,6 +61,23 @@ def _bootstrap_admin(con) -> None:
         return
     con.execute("INSERT INTO users (username, pw_hash, is_admin) VALUES (?, ?, 1)", (name, db.hash_password(pw)))
     print(f"Erster Admin angelegt: {name}")
+
+
+def _admin_name() -> str:
+    return os.environ.get("ADMIN_USER", "").strip()
+
+
+def _init_sso(con) -> None:
+    """Konten kommen aus racedat: users.racedat_id verknüpft; Tokens nur einmal verwendbar."""
+    have = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+    if "racedat_id" not in have:
+        con.execute("ALTER TABLE users ADD COLUMN racedat_id INTEGER")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_racedat ON users(racedat_id) WHERE racedat_id IS NOT NULL")
+    con.execute("CREATE TABLE IF NOT EXISTS sso_nonces (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)")
+    con.execute("DELETE FROM sso_nonces WHERE expires < ?", (int(time.time()),))
+    # Selbst-Registrierung und Passwort-Links gibt es nicht mehr
+    con.execute("DELETE FROM registrations")
+    con.execute("DELETE FROM pw_resets")
 
 
 def _init_eventmanager(con) -> None:
@@ -75,6 +103,7 @@ async def lifespan(app: FastAPI):
     db.init_db()
     with db.connect() as con:
         _init_eventmanager(con)
+        _init_sso(con)
         con.execute("DELETE FROM activity WHERE ts < datetime('now', ?)", (f"-{ACTIVITY_DAYS} days",))
         _bootstrap_admin(con)
     yield
@@ -96,6 +125,7 @@ class User(BaseModel):
     username: str
     is_admin: bool
     managed: list[int] = []              # Veranstalter, für die der Benutzer Eventmanager ist
+    racedat: bool = False                # Konto kommt aus racedat (sonst Notfall-Admin)
 
 
 def _user_from_request(request: Request) -> Optional[User]:
@@ -112,12 +142,12 @@ def _user_from_token(token: Optional[str]) -> Optional[User]:
         return None
     with db.connect() as con:
         row = con.execute(
-            "SELECT u.id, u.username, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id "
+            "SELECT u.id, u.username, u.is_admin, u.racedat_id FROM sessions s JOIN users u ON u.id = s.user_id "
             "WHERE s.token = ? AND s.expires_at > datetime('now')", (token,)).fetchone()
         if not row:
             return None
         return User(id=row["id"], username=row["username"], is_admin=bool(row["is_admin"]),
-                    managed=_managed(con, row["id"]))
+                    managed=_managed(con, row["id"]), racedat=row["racedat_id"] is not None)
 
 
 def current_user(request: Request) -> User:
@@ -179,8 +209,10 @@ def login(data: LoginIn, request: Request, response: Response):
 
     name = data.username.strip()
     with db.connect() as con:
-        row = con.execute("SELECT id, pw_hash FROM users WHERE username = ? OR (? LIKE '%@%' AND email = ?)",
-                          (name, name, name.lower())).fetchone()
+        # Passwort-Anmeldung nur noch für den Notfall-Admin aus .env; alle anderen melden sich über racedat an
+        admin = _admin_name()
+        row = con.execute("SELECT id, pw_hash FROM users WHERE username = ? AND racedat_id IS NULL",
+                          (name,)).fetchone() if admin and name.lower() == admin.lower() else None
         ok = db.verify_password(data.password, row["pw_hash"] if row else db.DUMMY_HASH) and row is not None
         if not ok:
             _fails[ip].append(now)
@@ -219,7 +251,8 @@ def logout(request: Request, response: Response):
 def me(user: User = Depends(viewer)):
     out = user.model_dump()
     out["managed_organizers"] = out.pop("managed")
-    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS}
+    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS,
+            "local": user.id != 0 and not user.racedat}
 
 
 class OwnPasswordIn(BaseModel):
@@ -229,7 +262,9 @@ class OwnPasswordIn(BaseModel):
 
 @app.post("/api/password", dependencies=[Depends(_require_json)])
 def change_password(data: OwnPasswordIn, request: Request, user: User = Depends(current_user)):
-    """Eigenes Passwort ändern. Andere Sitzungen werden beendet, die aktuelle bleibt."""
+    """Eigenes Passwort ändern (nur Notfall-Admin). Andere Sitzungen werden beendet, die aktuelle bleibt."""
+    if user.racedat:
+        raise err(403, "err.pw_racedat")
     if len(data.new_password) < MIN_PW:
         raise err(400, "err.new_pw_short", n=MIN_PW)
     with db.connect() as con:
@@ -243,23 +278,7 @@ def change_password(data: OwnPasswordIn, request: Request, user: User = Depends(
     return {"ok": True}
 
 
-# ---------- Selbst-Registrierung und Passwort vergessen (Mail über Brevo) ----------
-
-_mail_hits: dict[str, list[float]] = defaultdict(list)
-MAIL_PER_HOUR = 5                        # Mail-auslösende Anfragen pro IP und Stunde
-
-
-def _mail_limit(request: Request) -> None:
-    ip, now = _ip(request), time.time()
-    _mail_hits[ip] = [t for t in _mail_hits[ip] if now - t < 3600]
-    if len(_mail_hits[ip]) >= MAIL_PER_HOUR:
-        raise err(429, "err.too_many_requests")
-    _mail_hits[ip].append(now)
-
-
-def _token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
+# ---------- Anmeldung über racedat (Single Sign-on) ----------
 
 def _base_url(request: Request) -> str:
     url = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
@@ -277,155 +296,128 @@ def _clean_email(v: str) -> str:
     return v
 
 
-def _send_or_502(request: Request, to: str, kind: str, link: str, **values) -> None:
-    """Mail an den Nutzer in dessen Sprache; Texte mail.<kind>.subject/.text/.button aus texts.json."""
-    lang = lang_of(request)
-    try:
-        mail.send(to, T(lang, f"mail.{kind}.subject"), T(lang, f"mail.{kind}.text", **values), link,
-                  T(lang, f"mail.{kind}.button"), lang)
-    except mail.MailError as ex:
-        log(request, None, "mail_fehler", str(ex)[:300])
-        raise err(502, "err.mail_failed")
-
-
-def _admin_addresses(con) -> list[str]:
-    env = [a.strip().lower() for a in os.environ.get("ADMIN_EMAIL", "").split(",") if a.strip()]
-    if env:
-        return env
-    return [r["email"] for r in con.execute("SELECT email FROM users WHERE is_admin = 1 AND email IS NOT NULL")]
+def _sso_on() -> bool:
+    return bool(RACEDAT_URL and SSO_SECRET)
 
 
 @app.get("/api/config")
 def public_config():
-    ok = mail.configured()
-    return {"registration": ok and os.environ.get("REGISTRATION_OPEN", "1") != "0", "reset": ok,
+    return {"registration": False, "reset": False, "sso": _sso_on(), "racedat": RACEDAT_URL,
             "videos": _video_info()}
 
 
-class RegisterIn(BaseModel):
-    username: str = Field(max_length=64)
-    email: str = Field(max_length=254)
-    password: str = Field(max_length=256)
+def _local_path(p: str) -> str:
+    """Nur Pfade dieser Seite als Ziel nach der Anmeldung (kein Weiterleiten auf fremde Seiten)."""
+    p = str(p or "/")
+    return p if p.startswith("/") and not p.startswith("//") and "\\" not in p and len(p) <= 200 else "/"
 
 
-@app.post("/api/register", dependencies=[Depends(_require_json)])
-def register(data: RegisterIn, request: Request):
-    if not public_config()["registration"]:
-        raise err(503, "err.registration_closed")
-    name = data.username.strip()
-    if not NAME_RE.match(name):
-        raise err(400, "err.username_rule")
-    if len(data.password) < MIN_PW:
-        raise err(400, "err.pw_short", n=MIN_PW)
-    email = _clean_email(data.email)
-    with db.connect() as con:
-        if con.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone():
-            raise err(409, "err.username_taken", name=name)
-    _mail_limit(request)
-    base = _base_url(request)
-    with db.connect() as con:
-        taken = con.execute("SELECT username FROM users WHERE email = ?", (email,)).fetchone()
-    if taken:
-        # Nicht verraten, dass die Adresse schon registriert ist – stattdessen Hinweis an die Adresse selbst
-        _send_or_502(request, email, "exists", f"{base}/login#forgot", username=taken["username"])
-        log(request, None, "registrierung_angefragt", username=name)
-        return {"ok": True}
-    token = secrets.token_urlsafe(32)
-    with db.connect() as con:
-        con.execute("DELETE FROM registrations WHERE email = ? OR expires_at <= datetime('now')", (email,))
-        con.execute("INSERT INTO registrations (token_hash, username, email, pw_hash, expires_at) "
-                    "VALUES (?, ?, ?, ?, datetime('now', ?))",
-                    (_token_hash(token), name, email, db.hash_password(data.password), f"+{REGISTER_HOURS} hours"))
+def _b64d(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def verify_sso(token: str) -> dict:
+    """Token aus racedat: <base64url(JSON)>.<hex HMAC-SHA256(SSO_SECRET, "rt-sso1." + Teil 1)>.
+    JSON: {v:1, aud:"jahresplaner", uid, email, name, admin, iat, exp, nonce, next}. Wirft ValueError."""
     try:
-        _send_or_502(request, email, "confirm", f"{base}/login#confirm={token}", name=name, hours=REGISTER_HOURS)
-    except HTTPException:
-        with db.connect() as con:
-            con.execute("DELETE FROM registrations WHERE token_hash = ?", (_token_hash(token),))
-        raise
-    log(request, None, "registrierung_angefragt", username=name)
-    return {"ok": True}
+        body, mac = token.split(".")
+        want = hmac.new(SSO_SECRET.encode(), b"rt-sso1." + body.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(want, mac):
+            raise ValueError("mac")
+        d = json.loads(_b64d(body))
+        now = int(time.time())
+        if d.get("v") != 1 or d.get("aud") != SSO_AUD or not isinstance(d.get("uid"), int):
+            raise ValueError("claims")
+        if not (int(d["exp"]) >= now and int(d["exp"]) - now <= SSO_MAX_AGE and int(d.get("iat", 0)) <= now + 5):
+            raise ValueError("expired")
+        if not re.fullmatch(r"[0-9a-f]{32}", str(d.get("nonce", ""))):
+            raise ValueError("nonce")
+        return d
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError):
+        raise ValueError("invalid")
 
 
-class TokenIn(BaseModel):
-    token: str = Field(min_length=20, max_length=100)
+_UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 
 
-@app.post("/api/register/confirm", dependencies=[Depends(_require_json)])
-def confirm_registration(data: TokenIn, request: Request, response: Response):
+def _slug(v: str) -> str:
+    v = unicodedata.normalize("NFKD", v.translate(_UMLAUTS)).encode("ascii", "ignore").decode()
+    v = re.sub(r"\s+", ".", v.strip())
+    return re.sub(r"[^A-Za-z0-9._-]", "", v).strip("._-")[:56]
+
+
+def _sso_username(con, name: str, email: str) -> str:
+    """Benutzername für neue Konten aus racedat: Anzeigename, sonst Teil der Mail vor dem @; eindeutig gemacht."""
+    base = _slug(name)
+    if len(base) < 2:
+        base = _slug(email.split("@")[0])
+    if len(base) < 2:
+        base = "fahrer"
+    admin = _admin_name().lower()
+    cand, n = base, 1
+    while cand.lower() == admin or con.execute("SELECT 1 FROM users WHERE username = ?", (cand,)).fetchone():
+        n += 1
+        cand = f"{base}-{n}"
+    return cand
+
+
+@app.get("/login/racedat")
+def login_racedat(next: str = "/"):
+    """Weiter zu racedat; dort anmelden (falls nötig), racedat schickt den Browser mit Token an /sso zurück."""
+    if not _sso_on():
+        return RedirectResponse("/login#sso=err.sso_off", status_code=303)
+    return RedirectResponse(f"{RACEDAT_URL}/sso/{SSO_AUD}?next={quote(_local_path(next), safe='')}", status_code=303)
+
+
+@app.get("/sso")
+def sso(request: Request, token: str = ""):
+    if not _sso_on():
+        return RedirectResponse("/login#sso=err.sso_off", status_code=303)
+    try:
+        d = verify_sso(token)
+    except ValueError:
+        log(request, None, "sso_ungueltig")
+        return RedirectResponse("/login#sso=err.sso_invalid", status_code=303)
+    rid, admin = d["uid"], d.get("admin") is True
+    email = str(d.get("email") or "").strip().lower()[:254]
+    email = email if EMAIL_RE.match(email) else ""
+    name = str(d.get("name") or "")[:100]
+    resp = RedirectResponse(_local_path(d.get("next")), status_code=303)
     with db.connect() as con:
-        reg = con.execute("SELECT * FROM registrations WHERE token_hash = ? AND expires_at > datetime('now')",
-                          (_token_hash(data.token),)).fetchone()
-        if not reg:
-            raise err(404, "err.confirm_invalid")
-        con.execute("DELETE FROM registrations WHERE token_hash = ?", (reg["token_hash"],))
-        if con.execute("SELECT 1 FROM users WHERE username = ?", (reg["username"],)).fetchone():
-            raise err(409, "err.username_taken_meanwhile", name=reg["username"])
-        if con.execute("SELECT 1 FROM users WHERE email = ?", (reg["email"],)).fetchone():
-            raise err(409, "err.email_has_account")
-        cur = con.execute("INSERT INTO users (username, pw_hash, is_admin, email) VALUES (?, ?, 0, ?)",
-                          (reg["username"], reg["pw_hash"], reg["email"]))
-        uid = cur.lastrowid
-        _start_session(con, uid, request, response)
-        admins = _admin_addresses(con)
-    user = User(id=uid, username=reg["username"], is_admin=False)
-    log(request, user, "registriert")
-    for to in admins:                                    # Info an den Admin (auf Deutsch); Fehler hier sind egal
-        try:
-            mail.send(to, T("de", "mail.newuser.subject", name=user.username),
-                      T("de", "mail.newuser.text", name=user.username),
-                      f"{_base_url(request)}/admin", T("de", "mail.newuser.button"), "de")
-        except mail.MailError as ex:
-            log(request, None, "mail_fehler", str(ex)[:300])
-    return {"ok": True}
-
-
-class ForgotIn(BaseModel):
-    login: str = Field(max_length=254)
-
-
-@app.post("/api/password/forgot", dependencies=[Depends(_require_json)])
-def forgot_password(data: ForgotIn, request: Request):
-    """Antwortet immer gleich – verrät nicht, ob es Benutzer oder Adresse gibt."""
-    if not mail.configured():
-        raise err(503, "err.reset_not_configured")
-    _mail_limit(request)
-    key = data.login.strip()
-    with db.connect() as con:
-        u = con.execute("SELECT id, username, email FROM users WHERE (username = ? OR email = ?) AND email IS NOT NULL",
-                        (key, key.lower())).fetchone()
-        if not u:
-            log(request, None, "passwort_vergessen", username=key[:64])
-            return {"ok": True}
-        token = secrets.token_urlsafe(32)
-        con.execute("DELETE FROM pw_resets WHERE user_id = ? OR expires_at <= datetime('now')", (u["id"],))
-        con.execute("INSERT INTO pw_resets (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', ?))",
-                    (_token_hash(token), u["id"], f"+{RESET_HOURS} hours"))
-    _send_or_502(request, u["email"], "reset", f"{_base_url(request)}/login#reset={token}",
-                 name=u["username"], hours=RESET_HOURS)
-    log(request, User(id=u["id"], username=u["username"], is_admin=False), "passwort_vergessen")
-    return {"ok": True}
-
-
-class ResetIn(BaseModel):
-    token: str = Field(min_length=20, max_length=100)
-    password: str = Field(max_length=256)
-
-
-@app.post("/api/password/reset", dependencies=[Depends(_require_json)])
-def reset_password(data: ResetIn, request: Request, response: Response):
-    if len(data.password) < MIN_PW:
-        raise err(400, "err.pw_short", n=MIN_PW)
-    with db.connect() as con:
-        r = con.execute("SELECT p.user_id, u.username, u.is_admin FROM pw_resets p JOIN users u ON u.id = p.user_id "
-                        "WHERE p.token_hash = ? AND p.expires_at > datetime('now')", (_token_hash(data.token),)).fetchone()
-        if not r:
-            raise err(404, "err.reset_invalid")
-        con.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (db.hash_password(data.password), r["user_id"]))
-        con.execute("DELETE FROM pw_resets WHERE user_id = ?", (r["user_id"],))
-        con.execute("DELETE FROM sessions WHERE user_id = ?", (r["user_id"],))
-        _start_session(con, r["user_id"], request, response)
-    log(request, User(id=r["user_id"], username=r["username"], is_admin=bool(r["is_admin"])), "passwort_zurueckgesetzt")
-    return {"ok": True}
+        try:                                             # jedes Token nur einmal
+            con.execute("INSERT INTO sso_nonces (nonce, expires) VALUES (?, ?)", (d["nonce"], int(d["exp"]) + 60))
+        except sqlite3.IntegrityError:
+            return RedirectResponse("/login#sso=err.sso_invalid", status_code=303)
+        u = con.execute("SELECT id, username, is_admin FROM users WHERE racedat_id = ?", (rid,)).fetchone()
+        action = "login"
+        if not u and email:
+            # Bestehendes Konto mit gleicher Mail übernehmen (Markierungen, Gruppen, Events bleiben); nie den Notfall-Admin
+            u = con.execute("SELECT id, username, is_admin FROM users WHERE email = ? AND racedat_id IS NULL "
+                            "AND username != ?", (email, _admin_name())).fetchone()
+            if u:
+                con.execute("UPDATE users SET racedat_id = ? WHERE id = ?", (rid, u["id"]))
+                action = "racedat_verknuepft"
+        if u:
+            uid = u["id"]
+            if bool(u["is_admin"]) != admin:
+                con.execute("UPDATE users SET is_admin = ? WHERE id = ?", (int(admin), uid))
+            if email and not con.execute("SELECT 1 FROM users WHERE email = ? AND id != ?", (email, uid)).fetchone():
+                con.execute("UPDATE users SET email = ? WHERE id = ?", (email, uid))
+            username = u["username"]
+        else:
+            username = _sso_username(con, name, email)
+            free = email and not con.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone()
+            uid = con.execute("INSERT INTO users (username, pw_hash, is_admin, email, racedat_id) VALUES (?, '', ?, ?, ?)",
+                              (username, int(admin), email if free else None, rid)).lastrowid
+            action = "racedat_neu"
+        _start_session(con, uid, request, resp)
+    user = User(id=uid, username=username, is_admin=admin, racedat=True)
+    if action != "login":
+        log(request, user, action, f"racedat {rid}")
+    log(request, user, "login", "racedat · " + request.headers.get("user-agent", "")[:180])
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
 
 
 # ---------- Sichtbarkeit ----------
@@ -1320,7 +1312,7 @@ def admin_activity(user_id: Optional[int] = None, action: Optional[str] = None,
 def admin_users(_: User = Depends(admin_user)):
     with db.connect() as con:
         rows = con.execute("""
-            SELECT u.id, u.username, u.is_admin, u.created_at, u.email,
+            SELECT u.id, u.username, u.is_admin, u.created_at, u.email, u.racedat_id,
                    (SELECT MAX(ts) FROM activity a WHERE a.user_id = u.id AND a.action = 'login') AS last_login,
                    (SELECT MAX(ts) FROM activity a WHERE a.user_id = u.id) AS last_seen,
                    (SELECT COUNT(*) FROM activity a WHERE a.user_id = u.id AND a.action = 'login') AS logins,
@@ -1335,95 +1327,39 @@ def admin_users(_: User = Depends(admin_user)):
         for r in con.execute("SELECT m.user_id, o.id, o.name FROM organizer_managers m "
                              "JOIN organizers o ON o.id = m.organizer_id ORDER BY o.name COLLATE NOCASE"):
             orgs[r["user_id"]].append({"id": r["id"], "name": r["name"]})
-        return [{**dict(r), "organizers": orgs[r["id"]]} for r in rows]
+        return [{**dict(r), "organizers": orgs[r["id"]], "racedat": r["racedat_id"] is not None,
+                 "local": r["racedat_id"] is None and r["username"].lower() == _admin_name().lower()} for r in rows]
 
 
 # ---------- Benutzerverwaltung (Admin) ----------
 
-class NewUserIn(BaseModel):
-    username: str = Field(max_length=64)
-    password: str = Field(max_length=256)
-    is_admin: bool = False
-    email: str = Field(default="", max_length=254)
-
-
 class EmailIn(BaseModel):
     email: str = Field(default="", max_length=254)
-
-
-class PasswordIn(BaseModel):
-    password: str = Field(max_length=256)
-
-
-class AdminFlagIn(BaseModel):
-    is_admin: bool
 
 
 class ManagerIn(BaseModel):
     organizer_ids: list[int] = Field(default=[], max_length=500)
 
 
-def _check_pw(pw: str) -> None:
-    if len(pw) < MIN_PW:
-        raise err(400, "err.pw_short", n=MIN_PW)
-
-
 def _get_user(con, user_id: int):
-    row = con.execute("SELECT id, username, is_admin FROM users WHERE id = ?", (user_id,)).fetchone()
+    row = con.execute("SELECT id, username, is_admin, racedat_id FROM users WHERE id = ?", (user_id,)).fetchone()
     if not row:
         raise err(404, "err.user_not_found")
     return row
 
 
-@app.post("/api/admin/users", dependencies=[Depends(_require_json)])
-def admin_add_user(data: NewUserIn, request: Request, admin: User = Depends(admin_user)):
-    name = data.username.strip()
-    if not NAME_RE.match(name):
-        raise err(400, "err.username_rule")
-    _check_pw(data.password)
-    email = _clean_email(data.email) if data.email.strip() else None
-    with db.connect() as con:
-        if con.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone():
-            raise err(409, "err.user_exists", name=name)
-        if email and con.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
-            raise err(409, "err.email_taken")
-        con.execute("INSERT INTO users (username, pw_hash, is_admin, email) VALUES (?, ?, ?, ?)",
-                    (name, db.hash_password(data.password), int(data.is_admin), email))
-    log(request, admin, "benutzer_angelegt", f"{name}{' (Admin)' if data.is_admin else ''}")
-    return {"ok": True}
-
-
-@app.put("/api/admin/users/{user_id}/password", dependencies=[Depends(_require_json)])
-def admin_set_password(user_id: int, data: PasswordIn, request: Request, admin: User = Depends(admin_user)):
-    _check_pw(data.password)
-    with db.connect() as con:
-        u = _get_user(con, user_id)
-        con.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (db.hash_password(data.password), user_id))
-        con.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
-    log(request, admin, "benutzer_passwort", u["username"])
-    return {"ok": True}
-
-
 @app.put("/api/admin/users/{user_id}/email", dependencies=[Depends(_require_json)])
 def admin_set_email(user_id: int, data: EmailIn, request: Request, admin: User = Depends(admin_user)):
+    """Nur für noch nicht verknüpfte Konten: bei der ersten Anmeldung über racedat mit dieser Mail wird das Konto übernommen."""
     email = _clean_email(data.email) if data.email.strip() else None
     with db.connect() as con:
         u = _get_user(con, user_id)
+        if u["racedat_id"] is not None:
+            raise err(400, "err.email_racedat")
         if email and con.execute("SELECT 1 FROM users WHERE email = ? AND id != ?", (email, user_id)).fetchone():
             raise err(409, "err.email_taken")
         con.execute("UPDATE users SET email = ? WHERE id = ?", (email, user_id))
     log(request, admin, "benutzer_email", f"{u['username']}: {'gesetzt' if email else 'entfernt'}")
-    return {"ok": True}
-
-
-@app.put("/api/admin/users/{user_id}/admin", dependencies=[Depends(_require_json)])
-def admin_set_flag(user_id: int, data: AdminFlagIn, request: Request, admin: User = Depends(admin_user)):
-    if user_id == admin.id and not data.is_admin:
-        raise err(400, "err.own_admin")
-    with db.connect() as con:
-        u = _get_user(con, user_id)
-        con.execute("UPDATE users SET is_admin = ? WHERE id = ?", (int(data.is_admin), user_id))
-    log(request, admin, "benutzer_rolle", f"{u['username']} → {'Admin' if data.is_admin else 'Benutzer'}")
     return {"ok": True}
 
 
