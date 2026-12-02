@@ -7,6 +7,10 @@
 <link rel="icon" href="data:,">
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
+<style>
+/* Benutzermenü (mit „Abmelden“) nur zeigen, wenn jemand angemeldet ist – Gäste haben keinen Namen */
+.usermenu:has(#username:empty) { display: none; }
+</style>
 </head>
 <body>
 <header class="topbar">

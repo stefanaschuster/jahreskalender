@@ -22,9 +22,11 @@ function draw() {
   const box = $("sso-new");
   box.hidden = !cfg.racedat;
   if (cfg.racedat) {
+    // Direkt auf die Registrierseite von racedat (wie race-tracker), in neuem Tab
     const host = cfg.racedat.replace(/^https?:\/\//, "");
     box.replaceChildren(document.createTextNode(t("login.sso_new") + " "));
-    const a = Object.assign(document.createElement("a"), { href: cfg.racedat, textContent: host });
+    const a = Object.assign(document.createElement("a"), {
+      href: cfg.racedat.replace(/\/+$/, "") + "/register", textContent: host, target: "_blank", rel: "noopener" });
     box.append(a);
   }
 }
