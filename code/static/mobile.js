@@ -381,7 +381,7 @@ function applyTexts() {
   document.title = t("app.title_year", { year: state.year });
   $("m-user").textContent = state.me.guest ? t("m.not_logged_in") : t("m.logged_in_as", { name: state.me.username });
   if (state.me.guest) {
-    $("guest-bar").replaceChildren(guestHint(t("guest.bar")));
+    $("guest-bar").replaceChildren(authBox(t("guest.top"), "auth-bar"));
     $("d-guest").replaceChildren(guestHint());
   }
   if ($("m-edit").open) $("e-heading").textContent = t(state.editId ? "ev.edit" : "ev.new");
@@ -405,7 +405,7 @@ document.addEventListener("i18n", () => {
     await loadGuestCfg();
     for (const id of ["m-groups-btn", "m-only-mine-row", "m-feed", "m-logout"]) $(id).hidden = true;
     $("m-login").hidden = false;
-    $("m-register").hidden = !guestCfg.registration;
+    authLinks();
     document.querySelector(".m-legend .status-legend").hidden = true;
     $("guest-bar").hidden = false;
     $("d-guest").hidden = false;

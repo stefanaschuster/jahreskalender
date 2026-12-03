@@ -4,28 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="login.title">Anmelden · racingkalender.de</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/brand.css">
 </head>
 <body class="login-body">
 <div class="lang login-lang" data-lang-switch></div>
 <main class="login-card">
+  <div class="eyebrow" data-i18n="login.eyebrow"></div>
   <h1>racingkalender.de</h1>
   <p class="muted small" id="login-join" data-i18n="login.join_hint" hidden></p>
-  <p class="ok" id="login-info" hidden></p>
-
   <p class="error" id="sso-error" hidden></p>
-
-  <!-- Anmeldung über racedat -->
-  <div id="sso-box">
-    <p class="muted" data-i18n="login.sso_intro"></p>
-    <a class="btn primary sso-btn" id="sso-go" href="/login/racedat" data-i18n="login.sso_btn"></a>
-    <p class="muted small" id="sso-new" hidden></p>
-  </div>
+  <!-- Anmeldung über racedat: gleiche Box wie im Kalender (auth.js) -->
+  <div id="sso-box"></div>
   <p class="error" id="sso-off" data-i18n="err.sso_off" hidden></p>
 </main>
 <p class="legal-links-foot"><a href="/" data-i18n="login.no_account"></a> · <a href="/static/impressum.html" data-i18n="foot.imprint"></a> · <a href="/static/datenschutz.html" data-i18n="foot.privacy"></a></p>
+<script src="/static/auth.js"></script>
 <script src="/static/login.js"></script>
 </body>
 </html>

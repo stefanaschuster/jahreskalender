@@ -1,0 +1,192 @@
+/* Erscheinungsbild wie racedat / race-tracker: schwarz, Cyan-Akzent, eckig,
+   Schriften Bebas Neue (Überschriften), Space Grotesk (Text), JetBrains Mono (Daten, Kleingedrucktes).
+   Schriften liegen auf dem eigenen Server (static/fonts, Lizenz OFL) – keine Verbindung zu Dritten.
+   Wird nach style.css und mobile.css geladen. */
+@font-face { font-family: "Space Grotesk"; font-weight: 400 500; font-display: swap; src: url(/static/fonts/space-grotesk-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bebas Neue"; font-weight: 400; font-display: swap; src: url(/static/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url(/static/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+
+:root {
+  /* Farbsprache wie racedat: schwarz, Cyan als Akzent, Orange-Rot als Zweitfarbe */
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --text: #f5f5f0;
+  --muted: #a0a0a0;
+  --faint: #888888;
+  --line: #262626;
+  --accent: #00d4ff;
+  --accent-2: #ff3d00;
+  --we: #111111;
+  --hol: #2a0f08;
+  --hol-text: #ff6a3d;
+  --today: #00d4ff;
+  --sel: #06323d;
+  --none-bg: #141414;
+  --none-line: #5a5a5a;
+  --offen: #00d4ff;
+  --offen-bg: #06252c;
+  --geplant: #ffb000;
+  --geplant-bg: #3a2a00;
+  --gebucht: #22c55e;
+  --gebucht-bg: #0c2e19;
+  --primary: #00d4ff;
+  --danger: #ff3d00;
+  /* Kategorien: Öffentlich, Privat, Gruppen (Palette) */
+  --c-public: #f5f5f0;
+  --c-private: #c77dff;
+  --g0: #2dd4bf;
+  --g1: #ff8a3d;
+  --g2: #f472b6;
+  --g3: #84cc16;
+  --g4: #ff5c5c;
+  --g5: #ffd700;
+  --g6: #60a5fa;
+  --g7: #d4a373;
+  --g8: #fb7185;
+  --g9: #a3e635;
+  --on-c: #0a0a0a;
+  --label: 84px;
+  --dayhead: 27px;
+  --lane: 17px;
+  --whead: 66px;
+  --f-body: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-head: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+
+/* Status „gebucht“ und „geplant“: dunkle Schrift auf kräftiger Farbe */
+.ev-sample.gebucht, .ev.gebucht, .md.s-gebucht, .m-seg.gebucht.active { color: var(--on-c); }
+.ev.big.gebucht .meta, .ev.big.gebucht .cat-line { color: var(--on-c); opacity: .8; }
+.md.s-geplant, .m-seg.geplant.active { color: #000; }
+
+body { font-family: var(--f-body); }
+::selection { background: var(--accent); color: #000; }
+a { color: var(--accent); }
+
+/* ---------- Überschriften: Bebas Neue ---------- */
+.topbar h1, .m-top h1, .login-card h1, .legal h1, .admin h1 {
+  font-family: var(--f-head); font-weight: 400; letter-spacing: .02em; line-height: .95;
+  background: linear-gradient(180deg, var(--text) 0%, #888 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.topbar h1 { font-size: 30px; }
+.m-top h1 { font-size: 26px; }
+.dlg h2, .sheet-body h2, .admin h2, .legal h2, .m-monthnav h2, .ref-dlg h2 {
+  font-family: var(--f-head); font-weight: 400; letter-spacing: .03em; font-size: 26px; line-height: 1;
+}
+.mlabel { font-family: var(--f-head); font-weight: 400; font-size: 20px; letter-spacing: .04em; padding-top: 2px; }
+.m-mini-head span:first-child { font-family: var(--f-head); font-weight: 400; font-size: 20px; letter-spacing: .04em; }
+.wname { font-family: var(--f-head); font-weight: 400; font-size: 20px; letter-spacing: .04em; }
+.dlg h3, .gp h3, .m-listhead {
+  font-family: var(--f-mono); font-weight: 500; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint);
+}
+
+/* ---------- Daten und Kleingedrucktes: JetBrains Mono ---------- */
+.wdh, .dnum, .kw, .m-wd, .md, .m-num, .wdate, #week-label, .ev-sample, .status-legend > b,
+.cat-badge, .m-card-cat, .ev.big .cat-line, .app-foot, .ir-foot, .m-count, .tip-dates, .gp-badge, .tag,
+table.data th, .lang, .eyebrow, .legal-eyebrow, .legal-stand {
+  font-family: var(--f-mono);
+}
+.wdh, .m-wd { letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
+.cat-badge, .m-card-cat, .ev.big .cat-line, table.data th { letter-spacing: .12em; text-transform: uppercase; font-size: 10px; }
+.eyebrow, .legal-eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.status-legend > b { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ---------- Kopfzeile ---------- */
+/* Benutzermenü (mit „Abmelden“) nur zeigen, wenn jemand angemeldet ist – Gäste haben keinen Namen */
+.usermenu:has(#username:empty) { display: none; }
+.topbar, .m-top { background: var(--bg); border-bottom: 1px solid var(--line); }
+.tb-filters { background: var(--surface); }
+.app-foot { background: var(--bg); color: var(--faint); letter-spacing: .05em; }
+.app-foot a, .legal-links-foot a { color: var(--faint); text-decoration: none; }
+.app-foot a:hover, .legal-links-foot a:hover { color: var(--accent); }
+
+/* ---------- Eckig wie racedat ---------- */
+.btn, .cat, .chip, .menu, .menu a, .menu button, .intro, .intro-thumb, dialog, .video-dialog, input, textarea, select,
+.week-grid, .gp-card, .gp-member, .gp-badge, .gpart-item, .feed-row, .ics-box, .table-wrap, .tag, code, .tip,
+.login-card, .legal-block, .cat-badge, .ev-sample, .rf-select, .m-mini, .m-grid, .m-day, .m-card, .m-status, .m-seg,
+.m-count, .m-pill, dialog.sheet, .guest-hint, .auth-box, .pf-panel, .pf-chip, .m-icon, .m-fab, .m-legend .cat, body.m .rf-select {
+  border-radius: 0;
+}
+.ev, .md, .m-bars i { border-radius: 1px; }
+.day.today .dnum { border-radius: 0; color: #000; font-weight: 500; }
+.m-day.today .m-num { border-radius: 0; color: #000; }
+.cat i, .gp-dot { border-radius: 0; }
+
+/* ---------- Schaltflächen ---------- */
+.btn { background: var(--surface-2); border-color: var(--line); color: var(--text); transition: border-color .15s, background .15s; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary, a.btn.primary, .feed-acts a.btn.primary, .guest-acts a.btn.primary {
+  background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600;
+}
+.btn.primary:hover { background: #1ee4ff; border-color: #1ee4ff; }
+.btn.danger { color: var(--accent-2); }
+.btn.danger:hover { border-color: var(--accent-2); }
+.btn.ghost { background: none; border-color: transparent; }
+.rf-select.on, .pf summary.on, .m-pill.on { background: var(--accent); color: #000; border-color: var(--accent); }
+.cat { background: var(--surface-2); }
+.cat:hover { border-color: var(--c); }
+.status-buttons .btn.active { border-width: 1px; box-shadow: inset 0 -3px 0 currentColor; }
+.status-buttons .btn[data-status=""].active { color: var(--offen); }
+.status-buttons .btn.geplant.active { color: var(--geplant); }
+.status-buttons .btn.gebucht.active { color: var(--gebucht); }
+.m-fab { color: #000; box-shadow: 0 6px 20px rgba(0, 212, 255, .25); }
+.md.s-geplant, .m-seg.geplant.active { color: #000; }
+input:focus, textarea:focus, select:focus { outline: 1px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+input, textarea, select { background: var(--surface-2); }
+.lang { opacity: .8; color: var(--muted); }
+.lang button[aria-pressed="true"] { color: var(--accent); }
+
+/* ---------- Kalender ---------- */
+.day { background: var(--surface); }
+.day.we { background: var(--we); }
+.year-head { background: var(--bg); }
+.day:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.ev { font-family: var(--f-body); }
+.ev:hover { filter: brightness(1.15); box-shadow: 0 0 0 1px var(--accent); }
+.ref-link, .ref-details a, .legal a { color: var(--accent); }
+.menu { background: var(--surface); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
+.menu a:hover, .menu button:hover, .menu a:focus-visible, .menu button:focus-visible { background: var(--surface-2); color: var(--accent); }
+dialog { background: var(--surface); border-color: var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, .7); }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+.tip { background: var(--surface-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+.intro { border-left: 3px solid var(--accent); }
+.video-close { background: var(--accent); color: #000; }
+.week-grid { background: var(--surface); }
+
+/* ---------- Anmelden / Registrieren über racedat (auth.js) ---------- */
+.auth-box { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; background: #0a1f24; border-left: 3px solid var(--accent); }
+.auth-box p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.auth-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-acts a.btn { text-decoration: none; }
+.auth-acts a[hidden] { display: none; }
+.auth-acts .btn.primary { font-family: var(--f-head); font-weight: 400; font-size: 20px; letter-spacing: .05em; line-height: 1.2; padding: 5px 16px; }
+body.m .auth-acts .btn.primary, .login-card .auth-acts .btn.primary { font-size: 22px; padding: 9px; }
+/* Hinweis oben im Kalender für Besucher ohne Konto */
+.guest-top { flex: none; }
+.guest-top[hidden] { display: none; }
+.auth-bar { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.auth-bar p { flex: 1; min-width: 240px; }
+body.m .guest-bar { margin-bottom: 12px; }
+body.m .auth-bar { flex-direction: column; align-items: stretch; border: 0; border-left: 3px solid var(--accent); padding: 12px 14px; }
+body.m .auth-bar p { min-width: 0; }
+body.m .auth-acts { flex-direction: column; }
+body.m .auth-acts .btn { text-align: center; padding: 11px; font-size: 15px; }
+#ev-guest .auth-box, #d-guest .auth-box { padding: 12px 14px; }
+
+/* ---------- Anmeldeseite wie bei racedat ---------- */
+.login-card { background: var(--bg); border: 0; padding: 0; width: min(440px, calc(100vw - 32px)); }
+.login-card .eyebrow { margin-bottom: 14px; }
+.login-card h1 { font-size: 48px; margin: 0 0 22px; }
+.login-card .auth-login { padding: 18px 20px; }
+.login-card .auth-login .auth-acts { flex-direction: column; }
+.login-card .auth-login .btn { display: block; text-align: center; padding: 12px; font-size: 15px; }
+
+.legal-links-foot { font-family: var(--f-mono); font-size: 11px; letter-spacing: .05em; color: var(--faint); margin-top: 28px; }
+
+/* ---------- Impressum / Datenschutz ---------- */
+.legal h1 { font-size: 48px; }
+.legal-block { border-left: 3px solid var(--accent); background: var(--surface); }
+code { background: var(--surface-2); }

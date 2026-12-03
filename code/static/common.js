@@ -70,26 +70,9 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 
 /* ---------- Besucher ohne Konto: sehen öffentliche Events, können nichts ändern ---------- */
 const isGuest = () => typeof state !== "undefined" && !!state.me?.guest;
-let guestCfg = null;
-// Hinweis mit Anmelden / Registrieren (Registrieren nur, wenn freigeschaltet)
-function guestHint(text) {
-  const box = el("div", "guest-hint");
-  box.append(el("p", null, text || t("guest.hint")));
-  const acts = el("div", "guest-acts");
-  const login = el("a", "btn", t("btn.login"));
-  login.href = "/login";
-  acts.append(login);
-  const reg = el("a", "btn primary", t("btn.register"));
-  reg.href = "/login#register";
-  reg.hidden = !(guestCfg && guestCfg.registration);
-  acts.append(reg);
-  box.append(acts);
-  return box;
-}
-async function loadGuestCfg() {
-  try { guestCfg = await api("GET", "/api/config"); } catch { guestCfg = {}; }
-  return guestCfg;
-}
+// Hinweis mit „Mit racedat anmelden“ und „Kein Account? Bei racedat registrieren“ (auth.js)
+const guestHint = (text) => authBox(text || t("guest.hint"));
+const loadGuestCfg = () => authReady;
 
 /* ---------- Rollen: Admin legt alles an, Eventmanager öffentliche Events seiner Veranstalter ---------- */
 const managedIds = (me) => (me && me.managed_organizers) || [];

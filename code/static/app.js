@@ -532,6 +532,7 @@ function applyTexts() {
   $("title").textContent = t("app.title_year", { year: state.year });
   if (state.me?.guest) {
     $("ev-guest").replaceChildren(guestHint());
+    $("guest-top").replaceChildren(authBox(t("guest.top"), "auth-bar"));
   }
   if ($("edit-dialog").open) $("edit-heading").textContent = t(editId ? "ev.edit" : "ev.new");
 }
@@ -557,7 +558,8 @@ document.addEventListener("i18n", () => {
     document.querySelector(".usermenu").hidden = true;
     document.querySelector(".tb-filters .status-legend").hidden = true;
     $("btn-login").hidden = false;
-    $("btn-register").hidden = !guestCfg.registration;
+    authLinks();
+    $("guest-top").hidden = false;
     document.querySelector("#event-dialog .status-buttons").hidden = true;
     $("ev-guest").hidden = false;
   }

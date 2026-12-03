@@ -4,13 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>racingkalender.de</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
-<style>
-/* Benutzermenü (mit „Abmelden“) nur zeigen, wenn jemand angemeldet ist – Gäste haben keinen Namen */
-.usermenu:has(#username:empty) { display: none; }
-</style>
+<link rel="stylesheet" href="/static/brand.css">
 </head>
 <body>
 <header class="topbar">
@@ -24,8 +21,8 @@
     </nav>
     <div class="tb-actions">
       <button class="btn ghost" id="btn-intro" data-i18n="intro.btn" hidden></button>
-      <a class="btn" id="btn-login" href="/login" data-i18n="btn.login" hidden></a>
-      <a class="btn primary" id="btn-register" href="/login#register" data-i18n="btn.register" hidden></a>
+      <a class="btn primary" id="btn-login" href="/login/racedat" data-auth="login" data-i18n="btn.login" hidden></a>
+      <a class="btn" id="btn-register" href="#" data-auth="register" data-i18n="btn.register" hidden></a>
       <button class="btn" id="btn-groups" data-i18n="top.groups"></button>
       <button class="btn" id="btn-feed" data-i18n="feed.title" data-i18n-attr="title:feed.btn_title"></button>
       <div class="usermenu">
@@ -47,6 +44,8 @@
     <span class="status-legend" data-i18n-attr="aria-label:status.legend_aria"><b data-i18n="status.legend"></b><span class="ev-sample" data-i18n="status.offen"></span><span class="ev-sample geplant" data-i18n="status.geplant"></span><span class="ev-sample gebucht" data-i18n="status.gebucht"></span></span>
   </div>
 </header>
+
+<div class="guest-top" id="guest-top" hidden></div>
 
 <section class="intro" id="intro" hidden>
   <button type="button" class="intro-thumb" id="intro-thumb" data-i18n-attr="aria-label:intro.play_aria"><span>▶</span></button>
@@ -137,6 +136,7 @@
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
 
+<script src="/static/auth.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/app.js"></script>
 </body>
