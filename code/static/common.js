@@ -94,7 +94,7 @@ async function loadGuestCfg() {
 /* ---------- Rollen: Admin legt alles an, Eventmanager öffentliche Events seiner Veranstalter ---------- */
 const managedIds = (me) => (me && me.managed_organizers) || [];
 const isManager = (me) => !!me && !me.is_admin && managedIds(me).length > 0;
-const canCreate = (me) => !!me && !me.guest;               // private Termine darf jeder angemeldete Benutzer anlegen
+const canCreate = (me) => !!me && !me.guest;               // jeder angemeldete Benutzer legt Termine an (öffentlich, Crew, privat)
 const currentMe = () => (typeof state !== "undefined" ? state.me : null);
 // Angaben eines Veranstalters pflegen: Admin oder Eventmanager dieses Veranstalters
 const canEditOrganizer = (id) => { const me = currentMe(); return !!me && (me.is_admin || managedIds(me).includes(id)); };
@@ -187,8 +187,8 @@ function buildLegend(container, groups, onChange) {
 }
 
 // Auswahl der Sichtbarkeit im Anlegen-/Bearbeiten-Formular
-// Admin: alles. Andere: neue Termine privat (Eventmanager zusätzlich öffentlich);
-// private bleiben privat, öffentliche bleiben öffentlich; Gruppen-Events (Owner) wie bisher
+// Neue Termine und eigene Termine: öffentlich, jede eigene Gruppe (Crew) oder privat.
+// Fremde Termine (Eventmanager, Gruppen-Owner): Sichtbarkeit bleibt, wie sie ist. Admin: alles.
 function fillVisibility(select, me, groups, ev) {
   select.replaceChildren();
   const add = (value, label, color) => {
@@ -196,15 +196,19 @@ function fillVisibility(select, me, groups, ev) {
     o.dataset.color = color;
     select.append(o);
   };
-  const vis = ev ? ev.visibility : null;
-  if (me.is_admin || vis !== "public") add("private", t("vis.private"), catColor("private"));
-  if (me.is_admin || vis === "group") {
+  const free = !ev || ev.is_mine || me.is_admin;
+  if (free) {
+    add("public", t("vis.public"), catColor("public"));
     for (const g of groups) add(`g${g.id}`, t("vis.group", { name: g.name }), catColor("group", g.color));
+    add("private", t("vis.private"), catColor("private"));
+  } else if (ev.visibility === "group") {
+    add(`g${ev.group_id}`, t("vis.group", { name: ev.group_name }), catColor("group", ev.group_color));
+  } else {
+    add(ev.visibility, t(`vis.${ev.visibility}`), catColor(ev.visibility));
   }
-  if (me.is_admin || (isManager(me) && vis !== "private" && vis !== "group")) add("public", t("vis.public"), catColor("public"));
   let cur = ev ? catKey(ev) : null;
   if (!cur) { try { cur = localStorage.getItem("kal-vis"); } catch {} }
-  if (![...select.options].some((o) => o.value === cur)) cur = select.options[0]?.value || "private";
+  if (![...select.options].some((o) => o.value === cur)) cur = "private";
   select.value = cur;
   tintSelect(select);
 }
@@ -398,19 +402,10 @@ function fillRefSelect(select, kind, currentId) {
 }
 const refValue = (select) => (select.value ? Number(select.value) : null);
 
-// Veranstalter-Auswahl im Formular: Eventmanager sehen bei öffentlichen Events nur ihre Veranstalter (Pflichtfeld)
+// Veranstalter-Auswahl im Formular (optional, alle Veranstalter aus den Stammdaten)
 function fillOrganizerSelect(form, me, currentId) {
-  const sel = form.organizer_id;
-  if (me.is_admin || form.visibility.value !== "public") {
-    sel.required = false;
-    fillRefSelect(sel, "organizer", currentId);
-    return;
-  }
-  const ids = managedIds(me);
-  sel.replaceChildren();
-  for (const r of refs.organizers) if (ids.includes(r.id)) sel.append(new Option(r.name, r.id));
-  sel.required = true;
-  if (ids.includes(currentId)) sel.value = String(currentId);
+  form.organizer_id.required = false;
+  fillRefSelect(form.organizer_id, "organizer", currentId);
 }
 
 // Kurztext "Veranstalter · Strecke" für Tooltip und Wochenansicht

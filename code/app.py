@@ -410,14 +410,7 @@ class MarkIn(BaseModel):
 
 def _check_target(con, data: EventIn, user: User) -> Optional[int]:
     """Prüft, ob der Benutzer in die gewählte Sichtbarkeit schreiben darf; liefert group_id."""
-    if data.visibility == "public":
-        if user.is_admin:
-            return None
-        if not user.managed:
-            raise err(403, "err.public_admin_only")
-        if not data.organizer_id or data.organizer_id not in user.managed:
-            raise err(403, "err.manager_pick_organizer")
-        return None
+    # Jeder angemeldete Benutzer darf öffentlich, für eine seiner Gruppen (Crew) oder privat anlegen
     if data.visibility == "group":
         if not data.group_id or not _is_member(con, data.group_id, user.id):
             raise err(403, "err.not_group_member")
@@ -474,12 +467,14 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
         ev = dict(r)
         creator_id, is_group_owner = ev.pop("created_by"), bool(ev.pop("group_owner"))
         if ev["visibility"] == "public":
-            can_edit = user.is_admin or (ev["organizer_id"] is not None and ev["organizer_id"] in user.managed)
+            can_edit = (user.is_admin or creator_id == user.id
+                        or (ev["organizer_id"] is not None and ev["organizer_id"] in user.managed))
         elif ev["visibility"] == "private":
             can_edit = creator_id == user.id
         else:
             can_edit = creator_id == user.id or is_group_owner
-        out.append({**ev, "can_edit": can_edit, "groups_in": groups_in[r["id"]],
+        out.append({**ev, "can_edit": can_edit, "is_mine": bool(user.id) and creator_id == user.id,
+                    "groups_in": groups_in[r["id"]],
                     "my_status": next((m["status"] for m in ms if m["uid"] == user.id), None),
                     "participants": [{"username": m["username"], "status": m["status"]} for m in ms]})
     return out
@@ -515,10 +510,7 @@ def list_events(user: User = Depends(viewer)):
 
 @app.post("/api/events", dependencies=[Depends(_require_json)])
 def create_event(data: EventIn, request: Request, user: User = Depends(current_user)):
-    # Jeder angemeldete Benutzer: private Termine (nur für ihn sichtbar).
-    # Öffentlich: Admin oder Eventmanager des Veranstalters. Gruppen-Events: nur Admin.
-    if not user.is_admin and data.visibility == "group":
-        raise err(403, "err.group_events_admin_only")
+    # Jeder angemeldete Benutzer legt Termine an: öffentlich (alle), für eine seiner Gruppen (Crew) oder privat
     with db.connect() as con:
         gid = _check_target(con, data, user)
         _check_refs(con, data)
@@ -536,10 +528,10 @@ def create_event(data: EventIn, request: Request, user: User = Depends(current_u
 def update_event(event_id: int, data: EventIn, request: Request, user: User = Depends(current_user)):
     with db.connect() as con:
         old = _check_edit(con, event_id, user)
-        if old["visibility"] == "public" and data.visibility != "public" and not user.is_admin:
-            raise err(403, "err.public_stays_public")
-        if old["visibility"] == "private" and data.visibility != "private" and not user.is_admin:
-            raise err(403, "err.private_stays_private")
+        # Sichtbarkeit ändern darf nur, wer den Termin angelegt hat (oder ein Admin)
+        changed = old["visibility"] != data.visibility or (data.visibility == "group" and old["group_id"] != data.group_id)
+        if changed and not user.is_admin and old["created_by"] != user.id:
+            raise err(403, "err.vis_creator_only")
         gid = _check_target(con, data, user)
         _check_refs(con, data)
         # Wird ein Event privat, gehört es danach dem, der es privat gemacht hat
