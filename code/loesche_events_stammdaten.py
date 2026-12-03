@@ -1,9 +1,9 @@
-"""Löscht ALLE Events sowie alle Veranstalter und Rennstrecken von racingkalender.de.
+"""Löscht ALLE Events sowie alle Veranstalter, Rennstrecken und Rennserien von racingkalender.de.
 
 Gelöscht werden:
   - alle Events (öffentlich, Gruppe, privat) samt Markierungen (geplant/gebucht) und Gruppen-Teilnahmen
   - alle Veranstalter (damit auch alle Eventmanager-Zuordnungen)
-  - alle Rennstrecken
+  - alle Rennstrecken und Rennserien
 Erhalten bleiben: Benutzer, Gruppen, Aktivitätsprotokoll, Erklär-Videos.
 
 Vorher wird eine Sicherung der Datenbank angelegt: data/kalender-vor-loeschung-<datum-zeit>.db
@@ -23,7 +23,7 @@ DATA = Path(os.environ.get("APP_DATA") or Path(__file__).resolve().parent.parent
 DB = DATA / "kalender.db"
 TABLES = [("marks", "Markierungen"), ("group_events", "Gruppen-Teilnahmen"), ("events", "Events"),
           ("organizer_managers", "Eventmanager-Zuordnungen"), ("organizers", "Veranstalter"),
-          ("tracks", "Rennstrecken")]
+          ("tracks", "Rennstrecken"), ("series", "Rennserien")]
 
 
 def main() -> int:
@@ -57,7 +57,7 @@ def main() -> int:
     dst.close()
     print(f"Sicherung: {backup}")
 
-    summary = ", ".join(f"{counts[t]} {label}" for t, label in tables if t in ("events", "organizers", "tracks"))
+    summary = ", ".join(f"{counts[t]} {label}" for t, label in tables if t in ("events", "organizers", "tracks", "series"))
     with con:
         for t, _ in tables:
             con.execute(f"DELETE FROM {t}")

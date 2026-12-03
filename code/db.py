@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS activity (
 );
 CREATE INDEX IF NOT EXISTS idx_activity_user ON activity(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_activity_action ON activity(action, id);
--- Stammdaten (vom Admin gepflegt): Veranstalter und Rennstrecken
+-- Stammdaten (vom Admin gepflegt): Veranstalter, Rennstrecken und Rennserien
 CREATE TABLE IF NOT EXISTS organizers (
     id      INTEGER PRIMARY KEY,
     name    TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -90,6 +90,12 @@ CREATE TABLE IF NOT EXISTS tracks (
     length   TEXT NOT NULL DEFAULT '',
     website  TEXT NOT NULL DEFAULT '',
     note     TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS series (
+    id      INTEGER PRIMARY KEY,
+    name    TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    website TEXT NOT NULL DEFAULT '',
+    note    TEXT NOT NULL DEFAULT ''
 );
 -- Gruppen-Teilnahme: der Gründer einer Gruppe legt fest, ob seine Gruppe an einem Event teilnimmt
 CREATE TABLE IF NOT EXISTS group_events (
@@ -118,12 +124,13 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL);
 INSERT OR IGNORE INTO meta (k, v) VALUES ('version', 0);
 """
 
-_TRIGGERS = ["events", "marks", "groups_", "group_members", "organizers", "tracks", "group_events"]
+_TRIGGERS = ["events", "marks", "groups_", "group_members", "organizers", "tracks", "series", "group_events"]
 
 # Spalten, die später zu events dazukamen (additiv, idempotent)
 _EVENT_COLUMNS = {
     "organizer_id": "INTEGER REFERENCES organizers(id) ON DELETE SET NULL",
     "track_id": "INTEGER REFERENCES tracks(id) ON DELETE SET NULL",
+    "series_id": "INTEGER REFERENCES series(id) ON DELETE SET NULL",   # Rennserie (Stammdaten)
     "ics_uid": "TEXT",                     # UID aus importierten ICS-Dateien (für erneuten Import)
 }
 

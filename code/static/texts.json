@@ -492,7 +492,18 @@
   "auth.login": "Mit racedat anmelden",
   "auth.register": "Kein Account? Bei racedat registrieren",
   "guest.top": "Termine anlegen, Crews gründen und Events als geplant oder gebucht markieren geht nur mit einem kostenlosen racedat-Konto.",
-  "login.eyebrow": "Anmeldung über racedat"
+  "login.eyebrow": "Anmeldung über racedat",
+  "ev.f.series": "Rennserie",
+  "err.series_not_found": "Rennserie nicht gefunden",
+  "ref.series": "Rennserie",
+  "ref.no_series": "– keine Rennserie –",
+  "filter.all_series": "Alle Rennserien",
+  "admin.series": "Rennserien",
+  "admin.add_series": "+ Rennserie",
+  "feed.line.series": "Rennserie: {name}",
+  "action.rennserie_angelegt": "Rennserie angelegt",
+  "action.rennserie_geaendert": "Rennserie geändert",
+  "action.rennserie_geloescht": "Rennserie gelöscht"
  },
  "en": {
   "app.title_year": "racingkalender.de {year}",
@@ -987,6 +998,17 @@
   "auth.login": "Sign in with racedat",
   "auth.register": "No account? Sign up at racedat",
   "guest.top": "Creating events, starting crews and marking events as planned or booked requires a free racedat account.",
-  "login.eyebrow": "Sign-in via racedat"
+  "login.eyebrow": "Sign-in via racedat",
+  "ev.f.series": "Racing series",
+  "err.series_not_found": "Racing series not found",
+  "ref.series": "Racing series",
+  "ref.no_series": "– no racing series –",
+  "filter.all_series": "All racing series",
+  "admin.series": "Racing series",
+  "admin.add_series": "+ Racing series",
+  "feed.line.series": "Racing series: {name}",
+  "action.rennserie_angelegt": "Racing series created",
+  "action.rennserie_geaendert": "Racing series changed",
+  "action.rennserie_geloescht": "Racing series deleted"
  }
 }

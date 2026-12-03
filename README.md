@@ -84,16 +84,16 @@ python code/loesche_events_stammdaten.py          # fragt nach, Bestätigung mit
 python code/loesche_events_stammdaten.py --ja     # ohne Rückfrage
 ```
 
-Löscht alle Events (inkl. Markierungen und Gruppen-Teilnahmen), Veranstalter, Rennstrecken und Eventmanager-Zuordnungen.
+Löscht alle Events (inkl. Markierungen und Gruppen-Teilnahmen), Veranstalter, Rennstrecken, Rennserien und Eventmanager-Zuordnungen.
 Benutzer, Gruppen und Protokoll bleiben. Vorher wird `data/kalender-vor-loeschung-<Zeit>.db` als Sicherung angelegt.
 
 ## Bedienung
 
 - **Jahresansicht:** Monate als Zeilen, Spalten nach Wochentag ausgerichtet. Feiertage Baden-Württemberg markiert.
 - **Wochenansicht:** Klick auf einen Tag oder „KW“. ←/→ blättern, Esc zurück.
-- **Event anklicken:** Status setzen, Veranstalter und Rennstrecke als Link mit Detailfenster, Teilnehmer aus den eigenen Gruppen.
+- **Event anklicken:** Status setzen, Rennserie, Veranstalter und Rennstrecke als Link mit Detailfenster, Teilnehmer aus den eigenen Gruppen.
 - **Neuer Termin:** in der Jahresansicht über Tage ziehen oder in der Wochenansicht einen Tag anklicken (Handy: „+“).
-- **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Veranstalter, Strecke und Gruppe.
+- **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Rennserie, Veranstalter, Strecke und Gruppe.
 - **Gruppen:** gründen, per Einladungslink beitreten, Owner verwalten Mitglieder und legen fest, ob die Gruppe an einem Event teilnimmt.
 - **Kalender-Abo:** geheimer ICS-Link für eigene Termine, alle Termine oder je Gruppe.
 - **Meine Veranstalter** (Eventmanager): im Benutzermenü bzw. Handy-Menü.
@@ -101,7 +101,8 @@ Benutzer, Gruppen und Protokoll bleiben. Vorher wird `data/kalender-vor-loeschun
 
 ## Admin-Seite
 
-`/admin` (nur für Admins): Benutzer (inkl. Rolle Eventmanager), Veranstalter, Rennstrecken, ICS-Import/-Export,
+`/admin` (nur für Admins): Benutzer (inkl. Rolle Eventmanager), Veranstalter, Rennstrecken, Rennserien
+(seit 2.4.0: Name, Website, Notiz; jeder Termin kann einer Rennserie zugeordnet werden), ICS-Import/-Export,
 Erklär-Videos und Aktivitätsprotokoll (live, Einträge älter als 180 Tage werden beim Start gelöscht).
 
 ## Smartphone

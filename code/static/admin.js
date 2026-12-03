@@ -39,6 +39,9 @@ const ACTIONS = {
   strecke_angelegt: "edit",
   strecke_geaendert: "edit",
   strecke_geloescht: "bad",
+  rennserie_angelegt: "edit",
+  rennserie_geaendert: "edit",
+  rennserie_geloescht: "bad",
   daten_geloescht: "bad",
   ics_export: "view",
   ics_import: "edit",
@@ -281,15 +284,17 @@ $("users").addEventListener("click", (e) => {
   $("log").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-/* ---------- Stammdaten: Veranstalter und Rennstrecken ---------- */
+/* ---------- Stammdaten: Veranstalter, Rennstrecken und Rennserien ---------- */
 // one und Feldbezeichnungen sind Textschlüssel
 const REF = {
   organizers: { one: "ref.organizer", fields: [["name", "admin.ref.name", "input"], ["website", "ref.website", "input"],
     ["email", "ref.email", "input"], ["phone", "ref.phone", "input"], ["note", "admin.ref.note", "textarea"]] },
   tracks: { one: "ref.track", fields: [["name", "admin.ref.name", "input"], ["location", "admin.ref.location", "input"],
     ["length", "ref.length", "input"], ["website", "ref.website", "input"], ["note", "admin.ref.note", "textarea"]] },
+  series: { one: "ref.series", fields: [["name", "admin.ref.name", "input"], ["website", "ref.website", "input"],
+    ["note", "admin.ref.note", "textarea"]] },
 };
-const refData = { organizers: [], tracks: [] };
+const refData = { organizers: [], tracks: [], series: [] };
 
 async function loadRefs() {
   for (const key of Object.keys(REF)) {

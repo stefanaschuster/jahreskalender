@@ -389,6 +389,7 @@ class EventIn(BaseModel):
     group_id: Optional[int] = None
     organizer_id: Optional[int] = None
     track_id: Optional[int] = None
+    series_id: Optional[int] = None
 
     @field_validator("title", "note")
     @classmethod
@@ -419,11 +420,13 @@ def _check_target(con, data: EventIn, user: User) -> Optional[int]:
 
 
 def _check_refs(con, data: EventIn) -> None:
-    """Veranstalter und Rennstrecke müssen in den Stammdaten existieren (oder leer sein)."""
+    """Veranstalter, Rennstrecke und Rennserie müssen in den Stammdaten existieren (oder leer sein)."""
     if data.organizer_id and not con.execute("SELECT 1 FROM organizers WHERE id = ?", (data.organizer_id,)).fetchone():
         raise err(400, "err.organizer_not_found")
     if data.track_id and not con.execute("SELECT 1 FROM tracks WHERE id = ?", (data.track_id,)).fetchone():
         raise err(400, "err.track_not_found")
+    if data.series_id and not con.execute("SELECT 1 FROM series WHERE id = ?", (data.series_id,)).fetchone():
+        raise err(400, "err.series_not_found")
 
 
 def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
@@ -438,9 +441,10 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
         f"SELECT e.id, e.title, e.start_date, e.end_date, e.note, e.visibility, e.group_id, e.created_by, "
         f"u.username AS creator, g.name AS group_name, g.color AS group_color, "
         f"(SELECT gm.is_owner FROM group_members gm WHERE gm.group_id = e.group_id AND gm.user_id = :uid) AS group_owner, "
-        f"e.organizer_id, o.name AS organizer_name, e.track_id, t.name AS track_name "
+        f"e.organizer_id, o.name AS organizer_name, e.track_id, t.name AS track_name, e.series_id, s.name AS series_name "
         f"FROM events e LEFT JOIN users u ON u.id = e.created_by LEFT JOIN groups_ g ON g.id = e.group_id "
         f"LEFT JOIN organizers o ON o.id = e.organizer_id LEFT JOIN tracks t ON t.id = e.track_id "
+        f"LEFT JOIN series s ON s.id = e.series_id "
         f"WHERE {where} AND {VISIBLE} ORDER BY e.start_date, e.end_date DESC, e.title", args).fetchall()
     if not rows:
         return []
@@ -515,9 +519,10 @@ def create_event(data: EventIn, request: Request, user: User = Depends(current_u
         gid = _check_target(con, data, user)
         _check_refs(con, data)
         cur = con.execute("INSERT INTO events (title, start_date, end_date, note, visibility, group_id, created_by, "
-                          "organizer_id, track_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          "organizer_id, track_id, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (data.title, data.start_date.isoformat(), data.end_date.isoformat(), data.note,
-                           data.visibility, gid, user.id, data.organizer_id or None, data.track_id or None))
+                           data.visibility, gid, user.id, data.organizer_id or None, data.track_id or None,
+                           data.series_id or None))
         ev = _load_events(con, user, cur.lastrowid)[0]
         row = con.execute("SELECT * FROM events WHERE id = ?", (cur.lastrowid,)).fetchone()
     log(request, user, "event_angelegt", _label(row))
@@ -537,10 +542,11 @@ def update_event(event_id: int, data: EventIn, request: Request, user: User = De
         # Wird ein Event privat, gehört es danach dem, der es privat gemacht hat
         owner = user.id if data.visibility == "private" and old["visibility"] != "private" else old["created_by"]
         con.execute("UPDATE events SET title = ?, start_date = ?, end_date = ?, note = ?, visibility = ?, "
-                    "group_id = ?, created_by = ?, organizer_id = ?, track_id = ?, updated_at = datetime('now') "
-                    "WHERE id = ?",
+                    "group_id = ?, created_by = ?, organizer_id = ?, track_id = ?, series_id = ?, "
+                    "updated_at = datetime('now') WHERE id = ?",
                     (data.title, data.start_date.isoformat(), data.end_date.isoformat(), data.note,
-                     data.visibility, gid, owner, data.organizer_id or None, data.track_id or None, event_id))
+                     data.visibility, gid, owner, data.organizer_id or None, data.track_id or None,
+                     data.series_id or None, event_id))
         _prune_marks(con, event_id)
         ev = _load_events(con, user, event_id)[0]
         new = con.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
@@ -872,6 +878,8 @@ def ical_feed(token: str, request: Request, umfang: str = "meine", gruppe: Optio
             lines.append(T(lang, "feed.line.organizer", name=e["organizer_name"]))
         if e["track_name"]:
             lines.append(T(lang, "feed.line.track", name=e["track_name"]))
+        if e["series_name"]:
+            lines.append(T(lang, "feed.line.series", name=e["series_name"]))
         teil = [groups[g] for g in e["groups_in"] if g in groups]
         if teil:
             lines.append(T(lang, "feed.line.groups", names=", ".join(teil)))
@@ -941,14 +949,32 @@ class TrackIn(BaseModel):
         return _clean_url(v)
 
 
+class SeriesIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    website: str = Field(default="", max_length=300)
+    note: str = Field(default="", max_length=2000)
+
+    @field_validator("name", "note")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return v.strip()
+
+    @field_validator("website")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        return _clean_url(v)
+
+
 REF_TABLES = {
     "organizers": (OrganizerIn, ["name", "website", "email", "phone", "note"], "veranstalter"),
     "tracks": (TrackIn, ["name", "location", "length", "website", "note"], "strecke"),
+    "series": (SeriesIn, ["name", "website", "note"], "rennserie"),
 }
+REF_COLUMN = {"organizers": "organizer_id", "tracks": "track_id", "series": "series_id"}
 
 
 def _ref_list(con, table: str) -> list[dict]:
-    col = "organizer_id" if table == "organizers" else "track_id"
+    col = REF_COLUMN[table]
     rows = con.execute(f"SELECT r.*, (SELECT COUNT(*) FROM events e WHERE e.{col} = r.id) AS events "
                        f"FROM {table} r ORDER BY r.name COLLATE NOCASE").fetchall()
     return [dict(r) for r in rows]
@@ -964,6 +990,12 @@ def list_organizers(user: User = Depends(viewer)):
 def list_tracks(user: User = Depends(viewer)):
     with db.connect() as con:
         return [{k: v for k, v in r.items() if k != "events" or user.is_admin} for r in _ref_list(con, "tracks")]
+
+
+@app.get("/api/series")
+def list_series(user: User = Depends(viewer)):
+    with db.connect() as con:
+        return [{k: v for k, v in r.items() if k != "events" or user.is_admin} for r in _ref_list(con, "series")]
 
 
 def _ref_save(table: str, ref_id: Optional[int], payload: dict, request: Request, admin: User):
@@ -1039,6 +1071,21 @@ def edit_track(ref_id: int, data: TrackIn, request: Request, admin: User = Depen
 @app.delete("/api/admin/tracks/{ref_id}", dependencies=[Depends(_require_json)])
 def delete_track(ref_id: int, request: Request, admin: User = Depends(admin_user)):
     return _ref_delete("tracks", ref_id, request, admin)
+
+
+@app.post("/api/admin/series", dependencies=[Depends(_require_json)])
+def add_series(data: SeriesIn, request: Request, admin: User = Depends(admin_user)):
+    return _ref_save("series", None, data.model_dump(), request, admin)
+
+
+@app.put("/api/admin/series/{ref_id}", dependencies=[Depends(_require_json)])
+def edit_series(ref_id: int, data: SeriesIn, request: Request, admin: User = Depends(admin_user)):
+    return _ref_save("series", ref_id, data.model_dump(), request, admin)
+
+
+@app.delete("/api/admin/series/{ref_id}", dependencies=[Depends(_require_json)])
+def delete_series(ref_id: int, request: Request, admin: User = Depends(admin_user)):
+    return _ref_delete("series", ref_id, request, admin)
 
 
 # ---------- ICS Import / Export (Admin, nur öffentliche Events) ----------

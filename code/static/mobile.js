@@ -164,7 +164,7 @@ function card(ev) {
   head.dataset.open = ev.id;
   head.append(el("span", "m-card-cat", catName(ev)), el("strong", null, ev.title), el("span", "muted", dateText(ev)));
   c.append(head);
-  if (ev.organizer_id || ev.track_id) c.append(refLinks(ev, el("div", "refs")));
+  if (ev.series_id || ev.organizer_id || ev.track_id) c.append(refLinks(ev, el("div", "refs")));
   const gIn = groupNamesIn(ev, state.groups);
   if (gIn.length) c.append(el("div", "muted small", t("ev.group_in", { names: gIn.join(", ") })));
   if (!isGuest()) c.append(people(ev, "m-people"), statusButtons(ev));
@@ -318,6 +318,7 @@ function openEdit(ev) {
   fillVisibility(f.visibility, state.me, state.groups, ev);
   fillOrganizerSelect(f, state.me, ev?.organizer_id);
   fillRefSelect(f.track_id, "track", ev?.track_id);
+  fillRefSelect(f.series_id, "series", ev?.series_id);
   $("e-error").hidden = true;
   $("m-edit").showModal();
 }
@@ -338,7 +339,8 @@ $("e-form").addEventListener("submit", async (e) => {
   let start = f.start_date.value, end = f.end_date.value;
   if (end < start) [start, end] = [end, start];
   const body = { title: f.title.value, start_date: start, end_date: end, note: f.note.value,
-    organizer_id: refValue(f.organizer_id), track_id: refValue(f.track_id), ...visibilityBody(f.visibility) };
+    organizer_id: refValue(f.organizer_id), track_id: refValue(f.track_id),
+    series_id: refValue(f.series_id), ...visibilityBody(f.visibility) };
   const old = state.editId && state.events.find((x) => x.id === state.editId);
   if (old && old.participants.some((p) => p.username !== state.me.username) && catKey(old) !== f.visibility.value
       && !confirm(t("ev.confirm_vis"))) return;

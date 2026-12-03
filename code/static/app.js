@@ -317,6 +317,7 @@ function openEdit(ev, start, end) {
   fillVisibility(f.visibility, state.me, state.groups, ev);
   fillOrganizerSelect(f, state.me, ev?.organizer_id);
   fillRefSelect(f.track_id, "track", ev?.track_id);
+  fillRefSelect(f.series_id, "series", ev?.series_id);
   $("edit-error").hidden = true;
   $("edit-dialog").showModal();
   f.title.focus();
@@ -333,7 +334,8 @@ $("edit-form").addEventListener("submit", async (e) => {
   let start = f.start_date.value, end = f.end_date.value;
   if (end < start) [start, end] = [end, start];
   const body = { title: f.title.value, start_date: start, end_date: end, note: f.note.value,
-    organizer_id: refValue(f.organizer_id), track_id: refValue(f.track_id), ...visibilityBody(f.visibility) };
+    organizer_id: refValue(f.organizer_id), track_id: refValue(f.track_id),
+    series_id: refValue(f.series_id), ...visibilityBody(f.visibility) };
   const old = editId && state.events.find((x) => x.id === editId);
   if (old && old.participants.some((p) => p.username !== state.me.username) && catKey(old) !== f.visibility.value
       && !confirm(t("ev.confirm_vis"))) return;

@@ -362,18 +362,21 @@ async function handleJoinHash(onJoined) {
   } catch (ex) { alert(ex.message); }
 }
 
-/* ---------- Veranstalter & Rennstrecken (Stammdaten vom Admin) ---------- */
-const refs = { organizers: [], tracks: [] };
+/* ---------- Veranstalter, Rennstrecken & Rennserien (Stammdaten vom Admin) ---------- */
+const refs = { organizers: [], tracks: [], series: [] };
 // title, none und Feldbezeichnungen sind Textschlüssel
 const REF_KINDS = {
   organizer: { list: "organizers", idKey: "organizer_id", nameKey: "organizer_name", title: "ref.organizer", none: "ref.no_organizer",
     fields: [["website", "ref.website", "url"], ["email", "ref.email", "mail"], ["phone", "ref.phone", "tel"], ["note", "ref.note", "text"]] },
   track: { list: "tracks", idKey: "track_id", nameKey: "track_name", title: "ref.track", none: "ref.no_track",
     fields: [["location", "ref.location", "text"], ["length", "ref.length", "text"], ["website", "ref.website", "url"], ["note", "ref.note", "text"]] },
+  series: { list: "series", idKey: "series_id", nameKey: "series_name", title: "ref.series", none: "ref.no_series",
+    fields: [["website", "ref.website", "url"], ["note", "ref.note", "text"]] },
 };
 
 async function loadRefs() {
-  [refs.organizers, refs.tracks] = await Promise.all([api("GET", "/api/organizers"), api("GET", "/api/tracks")]);
+  [refs.organizers, refs.tracks, refs.series] = await Promise.all([api("GET", "/api/organizers"), api("GET", "/api/tracks"),
+    api("GET", "/api/series")]);
   syncManagerMenu();
 }
 
@@ -391,13 +394,13 @@ function fillOrganizerSelect(form, me, currentId) {
   fillRefSelect(form.organizer_id, "organizer", currentId);
 }
 
-// Kurztext "Veranstalter · Strecke" für Tooltip und Wochenansicht
-const refText = (ev) => [ev.organizer_name, ev.track_name].filter(Boolean).join(" · ");
+// Kurztext "Rennserie · Veranstalter · Strecke" für Tooltip und Wochenansicht
+const refText = (ev) => [ev.series_name, ev.organizer_name, ev.track_name].filter(Boolean).join(" · ");
 
-// Klickbare Verweise auf Veranstalter und Rennstrecke; leer, wenn keins gesetzt ist
+// Klickbare Verweise auf Rennserie, Veranstalter und Rennstrecke; leer, wenn keins gesetzt ist
 function refLinks(ev, container) {
   container.replaceChildren();
-  for (const kind of ["organizer", "track"]) {
+  for (const kind of ["series", "organizer", "track"]) {
     const k = REF_KINDS[kind];
     if (!ev[k.idKey]) continue;
     const row = el("span", "ref-item");
@@ -677,13 +680,14 @@ function groupParticipation(ev, groups, container, onToggle) {
   return container;
 }
 
-/* ---------- Filter nach Veranstalter, Rennstrecke und Gruppe (Desktop + Handy) ----------
+/* ---------- Filter nach Rennserie, Veranstalter, Rennstrecke und Gruppe (Desktop + Handy) ----------
    Je eine Auswahlliste; mehrere gesetzt = Event muss alles erfüllen. Im Browser gemerkt. */
-const refFilter = { organizer: "", track: "", group: "" };
+const refFilter = { series: "", organizer: "", track: "", group: "" };
 
 function loadRefFilter() {
   try {
     const d = JSON.parse(localStorage.getItem("kal-refs") || "{}");
+    refFilter.series = String(d.series || "");
     refFilter.organizer = String(d.organizer || "");
     refFilter.track = String(d.track || "");
     refFilter.group = String(d.group || "");
@@ -695,7 +699,8 @@ function saveRefFilter() {
 }
 
 const matchesRefs = (ev) =>
-  (!refFilter.organizer || String(ev.organizer_id) === refFilter.organizer)
+  (!refFilter.series || String(ev.series_id) === refFilter.series)
+  && (!refFilter.organizer || String(ev.organizer_id) === refFilter.organizer)
   && (!refFilter.track || String(ev.track_id) === refFilter.track)
   && (!refFilter.group || ev.groups_in.includes(Number(refFilter.group)));
 
@@ -703,6 +708,7 @@ const matchesRefs = (ev) =>
 function buildRefFilter(container, groups, onChange) {
   container.replaceChildren();
   const lists = [
+    ["series", t("filter.all_series"), t("ref.series"), refs.series.map((r) => [r.id, r.name])],
     ["organizer", t("filter.all_organizers"), t("ref.organizer"), refs.organizers.map((r) => [r.id, r.name])],
     ["track", t("filter.all_tracks"), t("ref.track"), refs.tracks.map((r) => [r.id, r.name])],
     ["group", t("filter.all_groups"), t("filter.group"), groups.map((g) => [g.id, t("ev.takes_part", { name: g.name })])],
