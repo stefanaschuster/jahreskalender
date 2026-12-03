@@ -503,7 +503,8 @@
   "feed.line.series": "Rennserie: {name}",
   "action.rennserie_angelegt": "Rennserie angelegt",
   "action.rennserie_geaendert": "Rennserie geändert",
-  "action.rennserie_geloescht": "Rennserie gelöscht"
+  "action.rennserie_geloescht": "Rennserie gelöscht",
+  "ev.racedat": "Daten für {track} auf racedat"
  },
  "en": {
   "app.title_year": "racingkalender.de {year}",
@@ -1009,6 +1010,7 @@
   "feed.line.series": "Racing series: {name}",
   "action.rennserie_angelegt": "Racing series created",
   "action.rennserie_geaendert": "Racing series changed",
-  "action.rennserie_geloescht": "Racing series deleted"
+  "action.rennserie_geloescht": "Racing series deleted",
+  "ev.racedat": "Data for {track} on racedat"
  }
 }

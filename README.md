@@ -92,6 +92,7 @@ Benutzer, Gruppen und Protokoll bleiben. Vorher wird `data/kalender-vor-loeschun
 - **Jahresansicht:** Monate als Zeilen, Spalten nach Wochentag ausgerichtet. Feiertage Baden-Württemberg markiert.
 - **Wochenansicht:** Klick auf einen Tag oder „KW“. ←/→ blättern, Esc zurück.
 - **Event anklicken:** Status setzen, Rennserie, Veranstalter und Rennstrecke als Link mit Detailfenster, Teilnehmer aus den eigenen Gruppen.
+- **Daten auf racedat** (seit 2.5.0): Bei Terminen mit Rennstrecke führt „Daten für <Strecke> auf racedat“ in den racedat-Datenviewer (`RACEDAT_URL` aus `.env` + `/analyze?track=<Name>`); die Rundenauswahl öffnet dort auf die Strecke gefiltert (Namen werden tolerant zugeordnet).
 - **Neuer Termin:** in der Jahresansicht über Tage ziehen oder in der Wochenansicht einen Tag anklicken (Handy: „+“).
 - **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Rennserie, Veranstalter, Strecke und Gruppe.
 - **Gruppen:** gründen, per Einladungslink beitreten, Owner verwalten Mitglieder und legen fest, ob die Gruppe an einem Event teilnimmt.

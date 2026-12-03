@@ -397,8 +397,13 @@ function fillOrganizerSelect(form, me, currentId) {
 // Kurztext "Rennserie · Veranstalter · Strecke" für Tooltip und Wochenansicht
 const refText = (ev) => [ev.series_name, ev.organizer_name, ev.track_name].filter(Boolean).join(" · ");
 
-// Klickbare Verweise auf Rennserie, Veranstalter und Rennstrecke; leer, wenn keins gesetzt ist
-function refLinks(ev, container) {
+// Link in den Datenviewer von racedat, Rundenauswahl auf die Strecke vorgefiltert (RACEDAT_URL aus .env)
+const racedatTrackUrl = (name) => (authCfg.racedat
+  ? `${authCfg.racedat.replace(/\/+$/, "")}/analyze?track=${encodeURIComponent(name)}` : "");
+
+// Klickbare Verweise auf Rennserie, Veranstalter und Rennstrecke; leer, wenn keins gesetzt ist.
+// withData: dazu „Daten für <Strecke> auf racedat“ (in den Details, nicht in kurzen Listen)
+function refLinks(ev, container, withData = true) {
   container.replaceChildren();
   for (const kind of ["series", "organizer", "track"]) {
     const k = REF_KINDS[kind];
@@ -411,6 +416,13 @@ function refLinks(ev, container) {
     b.title = t("ref.details", { title: t(k.title) });
     row.append(el("span", "ref-label", t(k.title)), b);
     container.append(row);
+  }
+  const url = withData && ev.track_id && ev.track_name ? racedatTrackUrl(ev.track_name) : "";
+  if (url) {
+    const a = el("a", "racedat-link", t("ev.racedat", { track: ev.track_name }));
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    Object.assign(a.style, { flexBasis: "100%", fontWeight: "600" });  // eigene Zeile unter den Verweisen
+    container.append(a);
   }
   container.hidden = !container.childElementCount;
   return container;

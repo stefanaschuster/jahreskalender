@@ -164,7 +164,7 @@ function card(ev) {
   head.dataset.open = ev.id;
   head.append(el("span", "m-card-cat", catName(ev)), el("strong", null, ev.title), el("span", "muted", dateText(ev)));
   c.append(head);
-  if (ev.series_id || ev.organizer_id || ev.track_id) c.append(refLinks(ev, el("div", "refs")));
+  if (ev.series_id || ev.organizer_id || ev.track_id) c.append(refLinks(ev, el("div", "refs"), false));
   const gIn = groupNamesIn(ev, state.groups);
   if (gIn.length) c.append(el("div", "muted small", t("ev.group_in", { names: gIn.join(", ") })));
   if (!isGuest()) c.append(people(ev, "m-people"), statusButtons(ev));
