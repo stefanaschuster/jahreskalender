@@ -37,7 +37,7 @@ async function checkForUpdates() {
   } catch { /* offline: nächster Versuch */ }
   finally { polling = false; }
 }
-setInterval(checkForUpdates, 10000);
+setInterval(checkForUpdates, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdates(); });
 
 function applyRole() {
@@ -97,6 +97,14 @@ function renderMonth() {
   for (let i = 0; i < 7; i++) grid.append(el("span", "m-wd", wdShort(i)));
   for (let i = 0; i < wd(first); i++) grid.append(el("span"));
   const todayIso = iso(new Date());
+  const byDay = new Map();
+  for (const event of evs) {
+    for (let day = Math.max(1, event.start_date < fIso ? 1 : Number(event.start_date.slice(8, 10)));
+         day <= Math.min(nDays, event.end_date > lIso ? nDays : Number(event.end_date.slice(8, 10))); day++) {
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(event);
+    }
+  }
   for (let d = 1; d <= nDays; d++) {
     const dt = mk(state.year, m, d), dIso = iso(dt);
     const cell = el("button", "m-day");
@@ -108,7 +116,7 @@ function renderMonth() {
     if (dIso === state.day) cell.classList.add("sel");
     cell.append(el("span", "m-num", String(d)));
     const bars = el("span", "m-bars");
-    const on = eventsOn(dIso, evs).sort(byStatus);
+    const on = (byDay.get(d) || []).sort(byStatus);
     for (const e of on.slice(0, 3)) bars.append(paint(el("i", `s-${statusOf(e)}`), e));
     if (on.length > 3) bars.append(el("b", null, `+${on.length - 3}`));
     cell.append(bars);

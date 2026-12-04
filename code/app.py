@@ -679,9 +679,15 @@ def list_groups(user: User = Depends(viewer)):
             FROM groups_ g JOIN group_members m ON m.group_id = g.id
             WHERE m.user_id = ? ORDER BY g.name COLLATE NOCASE""", (user.id,)).fetchall()
         out = []
+        members_by_group = defaultdict(list)
+        if groups:
+            ids = [g["id"] for g in groups]
+            for member in con.execute(
+                f"SELECT m.group_id, u.id, u.username, m.is_owner FROM group_members m JOIN users u ON u.id = m.user_id "
+                f"WHERE m.group_id IN ({','.join('?' * len(ids))}) ORDER BY m.group_id, m.joined_at, u.id", ids):
+                members_by_group[member["group_id"]].append(member)
         for g in groups:
-            members = con.execute("SELECT u.id, u.username, m.is_owner FROM group_members m JOIN users u ON u.id = m.user_id "
-                                  "WHERE m.group_id = ? ORDER BY m.joined_at, u.id", (g["id"],)).fetchall()
+            members = members_by_group[g["id"]]
             out.append({"id": g["id"], "name": g["name"], "color": g["color"], "invite_code": g["invite_code"],
                         "is_owner": bool(g["is_owner"]), "events": g["events"],
                         "members": [{"id": m["id"], "username": m["username"], "is_owner": bool(m["is_owner"])}

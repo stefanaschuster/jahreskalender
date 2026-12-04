@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import copy
 import threading
 import time
 import unicodedata
@@ -39,7 +40,7 @@ STATE: dict = {"running": False}
 
 def status() -> dict:
     with _lock:
-        return json.loads(json.dumps(STATE))
+        return copy.deepcopy(STATE)
 
 
 def start(organizer_ids: list[int] | None, user_id: int, username: str) -> bool:

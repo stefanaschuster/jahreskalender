@@ -20,7 +20,7 @@ async function reloadAll() {
 }
 
 /* Live-Aktualisierung: Versionszähler abfragen, nur bei Änderung neu laden */
-const POLL_MS = 10000;
+const POLL_MS = 30000;
 let polling = false;
 
 async function checkForUpdates() {
