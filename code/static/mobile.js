@@ -8,12 +8,14 @@ const statusOf = (ev) => ev.my_status || "offen";
 const byStatus = (a, b) => RANK[statusOf(b)] - RANK[statusOf(a)];
 
 /* ---------- Daten ---------- */
-async function loadEvents() {
-  const { v } = await api("GET", "/api/version");
-  [state.events, state.groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+async function loadEvents(knownVersion = null, onlyIfChanged = false) {
+  const v = knownVersion ?? (await api("GET", "/api/version")).v;
+  const [events, groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+  const changed = !onlyIfChanged || JSON.stringify(events) !== JSON.stringify(state.events) || JSON.stringify(groups) !== JSON.stringify(state.groups);
+  state.events = events; state.groups = groups;
   state.version = v;
   buildRefFilter($("m-rf"), state.groups, render);
-  render();
+  if (changed) render();
 }
 
 async function reloadAll() {
@@ -32,7 +34,7 @@ async function checkForUpdates() {
         state.me = await api("GET", "/api/me");
         applyRole();
       }
-      await loadEvents();
+      await loadEvents(v, true);
     }
   } catch { /* offline: nächster Versuch */ }
   finally { polling = false; }

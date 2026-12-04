@@ -4,13 +4,15 @@
 const state = { version: null, me: null, year: 2027, events: [], groups: [], holidays: new Map(),
   onlyMine: false, week: null, openEventId: null };
 
-async function loadEvents() {
-  const { v } = await api("GET", "/api/version");      // Version vor den Daten holen: verpasst keine Änderung
-  [state.events, state.groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+async function loadEvents(knownVersion = null, onlyIfChanged = false) {
+  const v = knownVersion ?? (await api("GET", "/api/version")).v;      // Version vor den Daten holen: verpasst keine Änderung
+  const [events, groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+  const changed = !onlyIfChanged || JSON.stringify(events) !== JSON.stringify(state.events) || JSON.stringify(groups) !== JSON.stringify(state.groups);
+  state.events = events; state.groups = groups;
   state.version = v;
   buildRefFilter($("rf"), state.groups, render);
   hideTip();
-  render();
+  if (changed) render();
 }
 
 // Nach Gruppenänderungen: Daten und Gruppen-Panel neu
@@ -33,7 +35,7 @@ async function checkForUpdates() {
         state.me = await api("GET", "/api/me");
         applyRole();
       }
-      await loadEvents();
+      await loadEvents(v, true);
     }
   } catch { /* offline o. Ä.: beim nächsten Durchlauf erneut */ }
   finally { polling = false; }

@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS marks (
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (user_id, event_id)
 );
+CREATE INDEX IF NOT EXISTS idx_marks_event ON marks(event_id, user_id);
 -- Aktivitätsprotokoll (Admin-Seite) – ohne Titel privater oder Gruppen-Events
 CREATE TABLE IF NOT EXISTS activity (
     id       INTEGER PRIMARY KEY,
