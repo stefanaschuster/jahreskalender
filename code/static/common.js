@@ -693,30 +693,34 @@ function groupParticipation(ev, groups, container, onToggle) {
 }
 
 /* ---------- Filter nach Rennserie, Veranstalter, Rennstrecke und Gruppe (Desktop + Handy) ----------
-   Je eine Auswahlliste; mehrere gesetzt = Event muss alles erfüllen. Im Browser gemerkt. */
-const refFilter = { series: "", organizer: "", track: "", group: "" };
+   Je Liste Mehrfachauswahl: Event passt, wenn es zu einem der gewählten Einträge gehört.
+   Mehrere Listen gesetzt = Event muss jede Liste erfüllen. Im Browser gemerkt. */
+const REF_FILTER_KINDS = ["series", "organizer", "track", "group"];
+const refFilter = { series: new Set(), organizer: new Set(), track: new Set(), group: new Set() };
+let refFilterOpen = null;                                  // offene Liste bleibt beim Neuaufbau (Live-Aktualisierung) offen
 
 function loadRefFilter() {
   try {
     const d = JSON.parse(localStorage.getItem("kal-refs") || "{}");
-    refFilter.series = String(d.series || "");
-    refFilter.organizer = String(d.organizer || "");
-    refFilter.track = String(d.track || "");
-    refFilter.group = String(d.group || "");
+    for (const k of REF_FILTER_KINDS) {
+      const v = d[k];                                      // früher ein einzelner Wert als Text, jetzt Liste
+      refFilter[k] = new Set((Array.isArray(v) ? v : v ? [v] : []).map(String));
+    }
   } catch { /* Speicher nicht verfügbar */ }
 }
 
 function saveRefFilter() {
-  try { localStorage.setItem("kal-refs", JSON.stringify(refFilter)); } catch {}
+  const d = Object.fromEntries(REF_FILTER_KINDS.map((k) => [k, [...refFilter[k]]]));
+  try { localStorage.setItem("kal-refs", JSON.stringify(d)); } catch {}
 }
 
 const matchesRefs = (ev) =>
-  (!refFilter.series || String(ev.series_id) === refFilter.series)
-  && (!refFilter.organizer || String(ev.organizer_id) === refFilter.organizer)
-  && (!refFilter.track || String(ev.track_id) === refFilter.track)
-  && (!refFilter.group || ev.groups_in.includes(Number(refFilter.group)));
+  (!refFilter.series.size || refFilter.series.has(String(ev.series_id)))
+  && (!refFilter.organizer.size || refFilter.organizer.has(String(ev.organizer_id)))
+  && (!refFilter.track.size || refFilter.track.has(String(ev.track_id)))
+  && (!refFilter.group.size || (ev.groups_in || []).some((g) => refFilter.group.has(String(g))));
 
-// Auswahllisten neu aufbauen (nach dem Laden); gelöschte Einträge bzw. verlassene Gruppen fallen aus dem Filter
+// Aufklapp-Listen mit Häkchen neu aufbauen (nach dem Laden); gelöschte Einträge bzw. verlassene Gruppen fallen aus dem Filter
 function buildRefFilter(container, groups, onChange) {
   container.replaceChildren();
   const lists = [
@@ -725,24 +729,65 @@ function buildRefFilter(container, groups, onChange) {
     ["track", t("filter.all_tracks"), t("ref.track"), refs.tracks.map((r) => [r.id, r.name])],
     ["group", t("filter.all_groups"), t("filter.group"), groups.map((g) => [g.id, t("ev.takes_part", { name: g.name })])],
   ];
+  let cleaned = false;
   for (const [kind, all, title, options] of lists) {
-    if (kind === "group" && !groups.length) { refFilter.group = ""; continue; }
-    const sel = el("select", "rf-select");
-    sel.setAttribute("aria-label", t("filter.aria", { title }));
-    sel.append(new Option(all, ""));
-    for (const [id, name] of options) sel.append(new Option(name, String(id)));
-    if (!options.some(([id]) => String(id) === refFilter[kind])) refFilter[kind] = "";
-    sel.value = refFilter[kind];
-    sel.classList.toggle("on", !!refFilter[kind]);
-    sel.addEventListener("change", () => {
-      refFilter[kind] = sel.value;
-      sel.classList.toggle("on", !!sel.value);
-      saveRefFilter();
-      onChange();
+    const sel = refFilter[kind];
+    const ids = new Set(options.map(([id]) => String(id)));
+    for (const v of [...sel]) if (!ids.has(v)) { sel.delete(v); cleaned = true; }
+    if (kind === "group" && !groups.length) continue;
+
+    const box = el("details", "pf rf-multi");
+    const sum = el("summary", "btn rf-select");
+    sum.setAttribute("aria-label", t("filter.aria", { title }));
+    const panel = el("div", "pf-panel");
+    const list = el("div", "pf-list");
+    const reset = el("button", "btn small pf-reset", all);
+    reset.type = "button";
+    const label = () => {
+      const names = options.filter(([id]) => sel.has(String(id))).map(([, name]) => name);
+      sum.textContent = !names.length ? all : names.length === 1 ? names[0] : `${title} (${names.length})`;
+      sum.title = names.join(", ");
+      sum.classList.toggle("on", names.length > 0);
+      reset.disabled = !names.length;
+    };
+    const changed = () => { saveRefFilter(); label(); onChange(); };
+    reset.addEventListener("click", () => {
+      sel.clear();
+      for (const cb of list.querySelectorAll("input")) cb.checked = false;
+      changed();
     });
-    container.append(sel);
+    for (const [id, name] of options) {
+      const item = el("label", "pf-item");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.value = String(id);
+      cb.checked = sel.has(cb.value);
+      cb.addEventListener("change", () => {
+        if (cb.checked) sel.add(cb.value); else sel.delete(cb.value);
+        changed();
+      });
+      item.append(cb, el("span", null, name));
+      list.append(item);
+    }
+    panel.append(reset, list);
+    box.append(sum, panel);
+    label();
+    box.open = refFilterOpen === kind;
+    box.addEventListener("toggle", () => {
+      if (box.open) {
+        refFilterOpen = kind;
+        for (const d of container.querySelectorAll(".rf-multi[open]")) if (d !== box) d.open = false;
+      } else if (refFilterOpen === kind) refFilterOpen = null;
+    });
+    container.append(box);
   }
+  if (cleaned) saveRefFilter();
 }
+
+// Klick daneben oder Escape schließt die offene Filterliste
+const closeRefFilters = () => { for (const d of document.querySelectorAll(".rf-multi[open]")) d.open = false; };
+document.addEventListener("click", (e) => { if (!e.target.closest?.(".rf-multi")) closeRefFilters(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRefFilters(); });
 
 /* ---------- Erklär-Video („So geht's“) ---------- */
 // kind: "desktop" | "mobil"; n: { banner, thumb, play, close, buttons[], dialog, player }
