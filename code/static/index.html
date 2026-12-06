@@ -8,6 +8,7 @@
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/brand.css">
+<link rel="stylesheet" href="/static/settings.css">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +30,7 @@
         <button class="btn" id="btn-user" aria-haspopup="true" aria-expanded="false"><span id="username"></span> <span aria-hidden="true">▾</span></button>
         <div class="menu" id="user-menu" hidden>
           <a id="admin-link" href="/admin" data-i18n="top.admin" hidden></a>
+          <button type="button" id="btn-settings" data-i18n="settings.title"></button>
           <a href="/?ansicht=mobil" data-i18n="top.mobile"></a>
           <button type="button" id="btn-logout" data-i18n="btn.logout"></button>
         </div>
@@ -138,6 +140,7 @@
 
 <script src="/static/auth.js"></script>
 <script src="/static/common.js"></script>
+<script src="/static/settings.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

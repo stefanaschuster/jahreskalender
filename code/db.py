@@ -139,6 +139,7 @@ _EVENT_COLUMNS = {
 _USER_COLUMNS = {
     "email": "TEXT",                       # klein geschrieben; optional (ältere Benutzer haben keine)
     "feed_token": "TEXT",                  # geheimer Schlüssel für das Kalender-Abo (ICS-Feed)
+    "hide_marks": "INTEGER NOT NULL DEFAULT 0",  # Einstellung: eigene Teilnahmen (geplant/gebucht) vor anderen verbergen
 }
 
 

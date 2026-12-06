@@ -199,7 +199,24 @@ def logout(request: Request, response: Response):
 def me(user: User = Depends(viewer)):
     out = user.model_dump()
     out["managed_organizers"] = out.pop("managed")
-    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS}
+    hide = False
+    if user.id:
+        with db.connect() as con:
+            hide = bool(con.execute("SELECT hide_marks FROM users WHERE id = ?", (user.id,)).fetchone()["hide_marks"])
+    return {**out, "guest": user.id == 0, "year": YEAR, "group_colors": GROUP_COLORS,
+            "settings": {"hide_marks": hide}}
+
+
+class SettingsIn(BaseModel):
+    hide_marks: bool
+
+
+@app.put("/api/me/settings", dependencies=[Depends(_require_json)])
+def put_settings(data: SettingsIn, request: Request, user: User = Depends(current_user)):
+    with db.connect() as con:
+        con.execute("UPDATE users SET hide_marks = ? WHERE id = ?", (int(data.hide_marks), user.id))
+    log(request, user, "einstellungen", f"Teilnahmen {'verborgen' if data.hide_marks else 'sichtbar'}")
+    return {"settings": {"hide_marks": data.hide_marks}}
 
 
 # ---------- Anmeldung über racedat (Single Sign-on) ----------
@@ -429,6 +446,11 @@ def _check_refs(con, data: EventIn) -> None:
         raise err(400, "err.series_not_found")
 
 
+def _public_name(username: str) -> str:
+    """Anzeigename für andere: nie eine volle Mailadresse, höchstens der Teil vor dem @."""
+    return username.split("@", 1)[0] or "?"
+
+
 def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
     args = {"uid": user.id}
     if event_id:
@@ -449,12 +471,12 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
     if not rows:
         return []
     ids = [r["id"] for r in rows]
-    # Status (geplant/gebucht) anderer nur sichtbar, wenn man mit ihnen in einer Gruppe ist
-    marks = con.execute(
+    # Teilnahmen (geplant/gebucht): nur für Angemeldete. Sichtbar für alle, die das Event sehen –
+    # außer der Teilnehmer hat in seinen Einstellungen „Teilnahmen verbergen“ gewählt (dann nur für ihn selbst).
+    marks = [] if not user.id else con.execute(
         f"SELECT m.event_id, m.status, u.id AS uid, u.username FROM marks m JOIN users u ON u.id = m.user_id "
-        f"WHERE m.event_id IN ({','.join('?' * len(ids))}) AND (m.user_id = ? OR m.user_id IN "
-        f"(SELECT m2.user_id FROM group_members m1 JOIN group_members m2 ON m2.group_id = m1.group_id "
-        f"WHERE m1.user_id = ?)) ORDER BY u.username COLLATE NOCASE", [*ids, user.id, user.id]).fetchall()
+        f"WHERE m.event_id IN ({','.join('?' * len(ids))}) AND (m.user_id = ? OR u.hide_marks = 0) "
+        f"ORDER BY u.username COLLATE NOCASE", [*ids, user.id]).fetchall()
     by_event: dict[int, list] = defaultdict(list)
     for m in marks:
         by_event[m["event_id"]].append(m)
@@ -469,6 +491,7 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
     for r in rows:
         ms = by_event[r["id"]]
         ev = dict(r)
+        ev["creator"] = _public_name(ev["creator"] or "") if ev["creator"] else ev["creator"]
         creator_id, is_group_owner = ev.pop("created_by"), bool(ev.pop("group_owner"))
         if ev["visibility"] == "public":
             can_edit = (user.is_admin or creator_id == user.id
@@ -480,7 +503,8 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
         out.append({**ev, "can_edit": can_edit, "is_mine": bool(user.id) and creator_id == user.id,
                     "groups_in": groups_in[r["id"]],
                     "my_status": next((m["status"] for m in ms if m["uid"] == user.id), None),
-                    "participants": [{"username": m["username"], "status": m["status"]} for m in ms]})
+                    "participants": [{"username": _public_name(m["username"]), "status": m["status"], "is_me": m["uid"] == user.id}
+                                     for m in ms]})
     return out
 
 
