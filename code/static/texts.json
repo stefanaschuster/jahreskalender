@@ -509,7 +509,17 @@
   "settings.show_marks": "Meine Teilnahmen für andere sichtbar",
   "settings.show_marks_hint": "Wenn eingeschaltet, sehen alle angemeldeten Benutzer, die ein Event sehen, ob du es geplant oder gebucht hast. Ausgeschaltet siehst nur du deine Teilnahmen.",
   "settings.saved": "Gespeichert.",
-  "action.einstellungen": "Einstellungen geändert"
+  "action.einstellungen": "Einstellungen geändert",
+  "cat.group": "Crew: {name}",
+  "bulk.title": "Sichtbarkeit meiner Termine",
+  "bulk.none": "Du hast für {year} noch keine eigenen Termine angelegt.",
+  "bulk.now": "Deine {n} Termine – aktuell {parts}",
+  "bulk.apply": "Alle {n} umstellen",
+  "bulk.nothing": "Alle deine Termine haben schon diese Sichtbarkeit.",
+  "bulk.confirm": "{n} eigene Termine auf „{vis}“ setzen?\n\nWer einen Termin danach nicht mehr sieht, verliert seine Markierung (geplant/gebucht).",
+  "bulk.running": "Stelle um … {i} von {n}",
+  "bulk.done": "{n} Termine umgestellt.",
+  "bulk.partial": "{ok} umgestellt, {failed} nicht möglich ({err})."
  },
  "en": {
   "app.title_year": "racingkalender.de {year}",
@@ -1021,6 +1031,16 @@
   "settings.show_marks": "Show my participation to others",
   "settings.show_marks_hint": "When on, every signed-in user who can see an event sees whether you have planned or booked it. When off, only you see your participation.",
   "settings.saved": "Saved.",
-  "action.einstellungen": "Settings changed"
+  "action.einstellungen": "Settings changed",
+  "cat.group": "Crew: {name}",
+  "bulk.title": "Visibility of my events",
+  "bulk.none": "You have not created any events of your own for {year} yet.",
+  "bulk.now": "Your {n} events – currently {parts}",
+  "bulk.apply": "Change all {n}",
+  "bulk.nothing": "All your events already have this visibility.",
+  "bulk.confirm": "Set {n} of your events to “{vis}”?\n\nAnyone who can no longer see an event afterwards loses their mark (planned/booked).",
+  "bulk.running": "Changing … {i} of {n}",
+  "bulk.done": "{n} events changed.",
+  "bulk.partial": "{ok} changed, {failed} not possible ({err})."
  }
 }

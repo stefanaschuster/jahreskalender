@@ -42,11 +42,64 @@
       msg.hidden = false;
       cb.disabled = false;
     });
-    body.append(head, label, el("p", "muted small", t("settings.show_marks_hint")), msg);
+    body.append(head, label, el("p", "muted small", t("settings.show_marks_hint")), msg, bulkSection());
     if (mobile) body.append(close);
     dlg.replaceChildren(body);
     if (!dlg.open) dlg.showModal();
     document.activeElement?.blur();
+  }
+
+  /* Sichtbarkeit aller eigenen Termine auf einmal setzen (öffentlich / Crew / privat).
+     Läuft Termin für Termin über die normale Änderung – gleiche Rechte- und Markierungsregeln wie beim Bearbeiten. */
+  function bulkSection() {
+    const st = typeof state !== "undefined" ? state : null;
+    const box = el("section", "bulk-vis");
+    box.append(el("h3", null, t("bulk.title")));
+    const mine = st ? st.events.filter((e) => e.is_mine) : [];
+    if (!mine.length) {
+      box.append(el("p", "muted small", t("bulk.none", { year: st ? st.year : "" })));
+      return box;
+    }
+    const counts = new Map();
+    for (const e of mine) counts.set(visLabel(e), (counts.get(visLabel(e)) || 0) + 1);
+    box.append(el("p", "muted small", t("bulk.now", { n: mine.length,
+      parts: [...counts].map(([k, n]) => `${k}: ${n}`).join(" · ") })));
+    const row = el("div", "bulk-row");
+    const sel = el("select", "vis-select");
+    fillVisibility(sel, currentMe(), st.groups, null);
+    sel.addEventListener("change", () => tintSelect(sel));
+    const btn = el("button", "btn primary", t("bulk.apply", { n: mine.length }));
+    btn.type = "button";
+    row.append(sel, btn);
+    const msg = el("p", "muted small");
+    msg.hidden = true;
+    const say = (text, error) => { msg.className = error ? "error" : "muted small"; msg.textContent = text; msg.hidden = false; };
+
+    btn.addEventListener("click", async () => {
+      const v = sel.value;
+      const target = v.startsWith("g") ? { visibility: "group", group_id: Number(v.slice(1)) } : { visibility: v, group_id: null };
+      const todo = mine.filter((e) => catKey(e) !== v);
+      if (!todo.length) { say(t("bulk.nothing")); return; }
+      if (!confirm(t("bulk.confirm", { n: todo.length, vis: sel.selectedOptions[0].text }))) return;
+      btn.disabled = sel.disabled = true;
+      let ok = 0, failed = 0, lastErr = "";
+      for (const e of todo) {
+        say(t("bulk.running", { i: ok + failed + 1, n: todo.length }));
+        try {
+          await api("PUT", `/api/events/${e.id}`, { title: e.title, start_date: e.start_date, end_date: e.end_date,
+            note: e.note, organizer_id: e.organizer_id, track_id: e.track_id, series_id: e.series_id, ...target });
+          ok++;
+        } catch (ex) { failed++; lastErr = ex.message; }
+      }
+      if (typeof loadEvents === "function") await loadEvents().catch(() => {});
+      open();                                            // Dialog mit neuer Verteilung neu aufbauen
+      const again = dlg.querySelector(".bulk-vis");
+      const out = el("p", failed ? "error" : "muted small",
+        failed ? t("bulk.partial", { ok, failed, err: lastErr }) : t("bulk.done", { n: ok }));
+      again?.append(out);
+    });
+    box.append(row, msg);
+    return box;
   }
 
   document.addEventListener("click", (e) => {

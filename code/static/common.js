@@ -123,7 +123,11 @@ const catColor = (visibility, color) => (visibility === "public" ? "var(--c-publ
   : visibility === "private" ? "var(--c-private)" : `var(--g${color})`);
 const evColor = (ev) => catColor(ev.visibility, ev.group_color);
 const catName = (ev) => (ev.visibility === "public" ? t("cat.public")
-  : ev.visibility === "private" ? t("cat.private") : ev.group_name);
+  : ev.visibility === "private" ? t("cat.private") : t("cat.group", { name: ev.group_name }));
+// Sichtbarkeit auf einen Blick: Symbol vor dem Titel (Jahres-/Wochenansicht, Karten, Details)
+const VIS_ICON = { public: "🌐", group: "👥", private: "🔒" };
+const visIcon = (ev) => VIS_ICON[ev.visibility] || "";
+const visLabel = (ev) => `${visIcon(ev)} ${catName(ev)}`;
 const paint = (node, ev) => { node.style.setProperty("--c", evColor(ev)); return node; };
 
 function categories(groups) {

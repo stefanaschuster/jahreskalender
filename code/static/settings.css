@@ -1,3 +1,10 @@
 .dlg label.settings-row { margin: 8px 0 4px; font-weight: 600; }
 .sheet-body label.settings-row { flex: none; flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--text); padding: 8px 0; }
 .sheet-body label.settings-row input { width: 22px; height: 22px; }
+.bulk-vis { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.bulk-vis h3 { margin: 0 0 6px; font-size: 15px; }
+.bulk-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.bulk-row select { flex: 1 1 200px; min-width: 0; }
+.sheet-body .bulk-row { flex-direction: column; align-items: stretch; }
+.sheet-body .bulk-row select { flex: none; }
+.vis-ic { margin-right: 3px; font-size: .85em; }

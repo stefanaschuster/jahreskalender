@@ -138,7 +138,7 @@ function renderYear() {
 
     for (const seg of segs) {
       const b = eventButton(seg.ev, `${seg.contL ? "cont-l" : ""} ${seg.contR ? "cont-r" : ""}`);
-      b.textContent = seg.ev.title;
+      b.append(el("span", "vis-ic", visIcon(seg.ev)), seg.ev.title);
       b.style.gridColumn = `${off + seg.s + 1} / span ${seg.e - seg.s + 1}`;
       b.style.gridRow = String(seg.lane + 2);
       row.append(b);
@@ -195,7 +195,7 @@ function renderWeek() {
   for (const seg of segs) {
     const ev = seg.ev;
     const b = eventButton(ev, `big ${seg.contL ? "cont-l" : ""} ${seg.contR ? "cont-r" : ""}`);
-    b.append(el("span", "meta cat-line", catName(ev)), el("strong", null, ev.title));
+    b.append(el("span", "meta cat-line", visLabel(ev)), el("strong", null, ev.title));
     const days = daysBetween(parse(ev.start_date), parse(ev.end_date)) + 1;
     b.append(el("span", "meta", days > 1 ? `${fmtShort(parse(ev.start_date))} – ${fmtShort(parse(ev.end_date))} · ${daysText(days)}` : daysText(1)));
     if (refText(ev)) b.append(el("span", "meta", refText(ev)));
@@ -258,7 +258,7 @@ function openEvent(id) {
 function refreshEventDialog() {
   const ev = state.events.find((e) => e.id === state.openEventId);
   if (!ev) { $("event-dialog").close(); return; }
-  paint($("ev-cat"), ev).textContent = catName(ev);
+  paint($("ev-cat"), ev).textContent = visLabel(ev);
   $("ev-title").textContent = ev.title;
   const days = daysBetween(parse(ev.start_date), parse(ev.end_date)) + 1;
   $("ev-dates").textContent = days > 1
@@ -441,7 +441,7 @@ const tip = $("tip");
 
 function fillTip(ev) {
   tip.replaceChildren();
-  tip.append(paint(el("span", "cat-badge", catName(ev)), ev), el("strong", null, ev.title));
+  tip.append(paint(el("span", "cat-badge", visLabel(ev)), ev), el("strong", null, ev.title));
   const days = daysBetween(parse(ev.start_date), parse(ev.end_date)) + 1;
   tip.append(el("div", "tip-dates", days > 1 ? `${fmt(ev.start_date)} – ${fmt(ev.end_date)} (${daysText(days)})` : fmt(ev.start_date)));
   if (refText(ev)) tip.append(el("div", "tip-dates", refText(ev)));

@@ -162,7 +162,7 @@ function card(ev) {
   const head = el("button", "m-card-head");
   head.type = "button";
   head.dataset.open = ev.id;
-  head.append(el("span", "m-card-cat", catName(ev)), el("strong", null, ev.title), el("span", "muted", dateText(ev)));
+  head.append(el("span", "m-card-cat", visLabel(ev)), el("strong", null, ev.title), el("span", "muted", dateText(ev)));
   c.append(head);
   if (ev.series_id || ev.organizer_id || ev.track_id) c.append(refLinks(ev, el("div", "refs"), false));
   const gIn = groupNamesIn(ev, state.groups);
@@ -261,7 +261,7 @@ function openDetail(id) {
 function fillDetail() {
   const ev = state.events.find((x) => x.id === state.openId);
   if (!ev) { $("m-detail").close(); return; }
-  paint($("d-cat"), ev).textContent = catName(ev);
+  paint($("d-cat"), ev).textContent = visLabel(ev);
   $("d-title").textContent = ev.title;
   $("d-dates").textContent = dateText(ev);
   refLinks(ev, $("d-refs"));
