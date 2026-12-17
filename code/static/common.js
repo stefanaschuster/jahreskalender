@@ -384,15 +384,104 @@ async function loadRefs() {
   syncManagerMenu();
 }
 
+// Termine, die der Benutzer sieht – nur daraus entstehen Filter und Freitext-Vorschläge
+const seenEvents = () => (typeof state !== "undefined" && state.events) || [];
+const refKey = (v) => String(v ?? "").toLowerCase();       // Zahl = Stammdaten, Text = Freitext (Groß/klein egal)
+// [Wert, Name] aller in sichtbaren Terminen vorkommenden Einträge, nach Name sortiert
+function seenRefs(kind) {
+  const k = REF_KINDS[kind], found = new Map();
+  for (const ev of seenEvents()) {
+    const key = refKey(ev[k.idKey]);
+    if (key && !found.has(key)) found.set(key, [ev[k.idKey], ev[k.nameKey]]);
+  }
+  return [...found.values()].sort((a, b) => a[1].localeCompare(b[1], "de", { sensitivity: "base" }));
+}
+
+/* Veranstalter und Rennstrecke: Eingabefeld mit Vorschlagsliste, freier Text erlaubt.
+   Ersetzt beim ersten Öffnen das <select> gleichen Namens im Formular. */
+function refCombo(select, kind) {
+  const input = el("input"), list = el("div", "ref-combo");
+  input.name = select.name;
+  input.maxLength = 100;
+  input.autocomplete = "off";
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-expanded", "false");
+  list.setAttribute("role", "listbox");
+  Object.assign(list.style, { maxHeight: "190px", overflowY: "auto", border: "1px solid var(--line)", background: "var(--surface)" });
+  let active = -1;
+  const names = () => {
+    const all = new Map(refs[REF_KINDS[kind].list].map((r) => [refKey(r.name), r.name]));
+    for (const [, name] of seenRefs(kind)) if (!all.has(refKey(name))) all.set(refKey(name), name);
+    return [...all.values()].sort((a, b) => a.localeCompare(b, "de", { sensitivity: "base" }));
+  };
+  const close = () => { list.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); };
+  const pick = (name) => { input.value = name; close(); };
+  const open = (all) => {
+    const q = refKey(input.value.trim()), every = names();
+    const hits = all || !q ? every : every.filter((n) => refKey(n).includes(q));
+    const rows = hits.map((n) => [n, n]);
+    if (q && !every.some((n) => refKey(n) === q)) rows.push([input.value.trim(), `✎ „${input.value.trim()}“`]);   // neuer Freitext
+    active = -1;
+    list.replaceChildren(...rows.map(([name, label]) => {
+      const row = el("div", null, label);
+      row.setAttribute("role", "option");
+      Object.assign(row.style, { padding: "8px 10px", cursor: "pointer", color: "var(--text)" });
+      row.addEventListener("mousedown", (e) => e.preventDefault());          // Fokus bleibt im Feld
+      row.addEventListener("click", (e) => { e.preventDefault(); pick(name); });   // im <label>: nicht erneut öffnen
+      row.dataset.name = name;
+      return row;
+    }));
+    list.hidden = !rows.length;
+    input.setAttribute("aria-expanded", String(!list.hidden));
+  };
+  const mark = (i) => {
+    const rows = [...list.children];
+    if (!rows.length) return;
+    active = (i + rows.length) % rows.length;
+    rows.forEach((r, n) => { r.style.background = n === active ? "var(--we)" : ""; });
+    rows[active].scrollIntoView({ block: "nearest" });
+  };
+  input.addEventListener("click", () => { if (list.hidden) open(true); else close(); });
+  input.addEventListener("input", () => open(false));
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.hidden) open(true);
+      mark(active + (e.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1));
+    } else if (e.key === "Enter" && !list.hidden && active >= 0) {
+      e.preventDefault();
+      pick(list.children[active].dataset.name);
+    } else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); close(); }
+  });
+  close();
+  select.replaceWith(input, list);
+  return input;
+}
+
+// current: ID aus den Stammdaten oder Freitext
 function fillRefSelect(select, kind, currentId) {
   const k = REF_KINDS[kind];
+  if (kind !== "series") {
+    const input = select.tagName === "SELECT" ? refCombo(select, kind) : select;
+    input.refKind = kind;
+    input.placeholder = t(k.none);
+    input.value = typeof currentId === "string" ? currentId : refs[k.list].find((r) => r.id === currentId)?.name || "";
+    return;
+  }
   select.replaceChildren(new Option(t(k.none), ""));
   for (const r of refs[k.list]) select.append(new Option(r.name, r.id));
   select.value = currentId && refs[k.list].some((r) => r.id === currentId) ? String(currentId) : "";
 }
-const refValue = (select) => (select.value ? Number(select.value) : null);
+function refValue(field) {
+  const v = field.value.trim();
+  if (!v) return null;
+  if (field.tagName === "SELECT") return Number(v);
+  const r = refs[REF_KINDS[field.refKind].list].find((x) => refKey(x.name) === refKey(v));
+  return r ? r.id : v;
+}
 
-// Veranstalter-Auswahl im Formular (optional, alle Veranstalter aus den Stammdaten)
+// Veranstalter im Formular (optional, Stammdaten oder Freitext)
 function fillOrganizerSelect(form, me, currentId) {
   form.organizer_id.required = false;
   fillRefSelect(form.organizer_id, "organizer", currentId);
@@ -413,6 +502,11 @@ function refLinks(ev, container, withData = true) {
     const k = REF_KINDS[kind];
     if (!ev[k.idKey]) continue;
     const row = el("span", "ref-item");
+    if (typeof ev[k.idKey] === "string") {                  // Freitext: keine Details hinterlegt
+      row.append(el("span", "ref-label", t(k.title)), el("span", null, ev[k.nameKey]));
+      container.append(row);
+      continue;
+    }
     const b = el("button", "ref-link", ev[k.nameKey]);
     b.type = "button";
     b.dataset.refKind = kind;
@@ -421,7 +515,7 @@ function refLinks(ev, container, withData = true) {
     row.append(el("span", "ref-label", t(k.title)), b);
     container.append(row);
   }
-  const url = withData && ev.track_id && ev.track_name ? racedatTrackUrl(ev.track_name) : "";
+  const url = withData && typeof ev.track_id === "number" && ev.track_name ? racedatTrackUrl(ev.track_name) : "";
   if (url) {
     const a = el("a", "racedat-link", t("ev.racedat", { track: ev.track_name }));
     a.href = url; a.target = "_blank"; a.rel = "noopener";
@@ -720,25 +814,26 @@ function saveRefFilter() {
 
 const matchesRefs = (ev) =>
   (!refFilter.series.size || refFilter.series.has(String(ev.series_id)))
-  && (!refFilter.organizer.size || refFilter.organizer.has(String(ev.organizer_id)))
-  && (!refFilter.track.size || refFilter.track.has(String(ev.track_id)))
+  && (!refFilter.organizer.size || refFilter.organizer.has(refKey(ev.organizer_id)))
+  && (!refFilter.track.size || refFilter.track.has(refKey(ev.track_id)))
   && (!refFilter.group.size || (ev.groups_in || []).some((g) => refFilter.group.has(String(g))));
 
 // Aufklapp-Listen mit Häkchen neu aufbauen (nach dem Laden); gelöschte Einträge bzw. verlassene Gruppen fallen aus dem Filter
+// Angeboten wird nur, was in Terminen vorkommt, die der Benutzer sieht
 function buildRefFilter(container, groups, onChange) {
   container.replaceChildren();
   const lists = [
-    ["series", t("filter.all_series"), t("ref.series"), refs.series.map((r) => [r.id, r.name])],
-    ["organizer", t("filter.all_organizers"), t("ref.organizer"), refs.organizers.map((r) => [r.id, r.name])],
-    ["track", t("filter.all_tracks"), t("ref.track"), refs.tracks.map((r) => [r.id, r.name])],
+    ["series", t("filter.all_series"), t("ref.series"), seenRefs("series")],
+    ["organizer", t("filter.all_organizers"), t("ref.organizer"), seenRefs("organizer")],
+    ["track", t("filter.all_tracks"), t("ref.track"), seenRefs("track")],
     ["group", t("filter.all_groups"), t("filter.group"), groups.map((g) => [g.id, t("ev.takes_part", { name: g.name })])],
   ];
   let cleaned = false;
   for (const [kind, all, title, options] of lists) {
     const sel = refFilter[kind];
-    const ids = new Set(options.map(([id]) => String(id)));
+    const ids = new Set(options.map(([id]) => refKey(id)));
     for (const v of [...sel]) if (!ids.has(v)) { sel.delete(v); cleaned = true; }
-    if (kind === "group" && !groups.length) continue;
+    if (!options.length) continue;
 
     const box = el("details", "pf rf-multi");
     const sum = el("summary", "btn rf-select");
@@ -748,7 +843,7 @@ function buildRefFilter(container, groups, onChange) {
     const reset = el("button", "btn small pf-reset", all);
     reset.type = "button";
     const label = () => {
-      const names = options.filter(([id]) => sel.has(String(id))).map(([, name]) => name);
+      const names = options.filter(([id]) => sel.has(refKey(id))).map(([, name]) => name);
       sum.textContent = !names.length ? all : names.length === 1 ? names[0] : `${title} (${names.length})`;
       sum.title = names.join(", ");
       sum.classList.toggle("on", names.length > 0);
@@ -764,7 +859,7 @@ function buildRefFilter(container, groups, onChange) {
       const item = el("label", "pf-item");
       const cb = el("input");
       cb.type = "checkbox";
-      cb.value = String(id);
+      cb.value = refKey(id);
       cb.checked = sel.has(cb.value);
       cb.addEventListener("change", () => {
         if (cb.checked) sel.add(cb.value); else sel.delete(cb.value);

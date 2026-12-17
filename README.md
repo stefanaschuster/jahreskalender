@@ -94,7 +94,8 @@ Benutzer, Gruppen und Protokoll bleiben. Vorher wird `data/kalender-vor-loeschun
 - **Event anklicken:** Status setzen, Rennserie, Veranstalter und Rennstrecke als Link mit Detailfenster, Teilnehmer aus den eigenen Gruppen.
 - **Daten auf racedat** (seit 2.5.0): Bei Terminen mit Rennstrecke führt „Daten für <Strecke> auf racedat“ in den racedat-Datenviewer (`RACEDAT_URL` aus `.env` + `/analyze?track=<Name>`); die Rundenauswahl öffnet dort auf die Strecke gefiltert (Namen werden tolerant zugeordnet).
 - **Neuer Termin:** in der Jahresansicht über Tage ziehen oder in der Wochenansicht einen Tag anklicken (Handy: „+“).
-- **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Rennserie, Veranstalter, Strecke und Gruppe.
+- **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Rennserie, Veranstalter, Strecke und Gruppe; angeboten wird nur, was in Terminen vorkommt, die der Benutzer sieht.
+- **Veranstalter und Rennstrecke** aus den Stammdaten wählen oder frei eintippen. Freitext steht nur am Termin (`organizer_text`, `track_text`), nicht in den Stammdaten. Legt der Admin später einen Eintrag mit gleichem Namen an, werden die Termine automatisch damit verknüpft.
 - **Nutzer-Ansicht / Admin-Ansicht** (nur Admins): Die Admin-Ansicht zeigt alle Termine im System, fremde private und Gruppen-Termine anonymisiert (nur Art und Datum, `/api/admin/masked-events`).
 - **Gruppen:** gründen, per Einladungslink beitreten, Owner verwalten Mitglieder und legen fest, ob die Gruppe an einem Event teilnimmt.
 - **Kalender-Abo:** geheimer ICS-Link für eigene Termine, alle Termine oder je Gruppe.

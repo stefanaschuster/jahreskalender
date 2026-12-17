@@ -18,7 +18,7 @@ import unicodedata
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional, Union
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -77,6 +77,14 @@ def _init_eventmanager(con) -> None:
                     f"BEGIN UPDATE meta SET v = v + 1 WHERE k = 'version'; END")
 
 
+def _init_free_text(con) -> None:
+    """Veranstalter und Rennstrecke als Freitext am Event (nur wenn nicht in den Stammdaten)."""
+    have = {r["name"] for r in con.execute("PRAGMA table_info(events)")}
+    for col in ("organizer_text", "track_text"):
+        if col not in have:
+            con.execute(f"ALTER TABLE events ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
+
+
 def err(status: int, key: str, **values) -> HTTPException:
     """Fehlermeldung als Textschlüssel (static/texts.json); die Seite übersetzt sie in die gewählte Sprache."""
     return HTTPException(status, {"key": key, "values": values} if values else key)
@@ -88,6 +96,7 @@ async def lifespan(app: FastAPI):
     with db.connect() as con:
         _init_eventmanager(con)
         _init_sso(con)
+        _init_free_text(con)
         con.execute("DELETE FROM activity WHERE ts < datetime('now', ?)", (f"-{ACTIVITY_DAYS} days",))
     yield
 
@@ -397,6 +406,10 @@ def _label(row) -> str:
 
 # ---------- Events ----------
 
+# Verweis auf Veranstalter bzw. Strecke: Zahl = Eintrag in den Stammdaten, Text = Freitext
+RefOrText = Optional[Union[int, Annotated[str, Field(max_length=100)]]]
+
+
 class EventIn(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     start_date: dt.date
@@ -404,8 +417,8 @@ class EventIn(BaseModel):
     note: str = Field(default="", max_length=2000)
     visibility: Literal["public", "group", "private"] = "private"
     group_id: Optional[int] = None
-    organizer_id: Optional[int] = None
-    track_id: Optional[int] = None
+    organizer_id: RefOrText = None
+    track_id: RefOrText = None
     series_id: Optional[int] = None
 
     @field_validator("title", "note")
@@ -436,14 +449,37 @@ def _check_target(con, data: EventIn, user: User) -> Optional[int]:
     return None
 
 
-def _check_refs(con, data: EventIn) -> None:
-    """Veranstalter, Rennstrecke und Rennserie müssen in den Stammdaten existieren (oder leer sein)."""
-    if data.organizer_id and not con.execute("SELECT 1 FROM organizers WHERE id = ?", (data.organizer_id,)).fetchone():
-        raise err(400, "err.organizer_not_found")
-    if data.track_id and not con.execute("SELECT 1 FROM tracks WHERE id = ?", (data.track_id,)).fetchone():
-        raise err(400, "err.track_not_found")
+def _ref_or_text(con, table: str, value, missing: str) -> tuple[Optional[int], str]:
+    """(ID, '') für Stammdaten, (None, Text) für Freitext. Text, der einem Stammdaten-Namen entspricht, wird zur ID."""
+    if isinstance(value, str):
+        text = " ".join(value.split())
+        for r in con.execute(f"SELECT id, name FROM {table}"):
+            if text and r["name"].casefold() == text.casefold():
+                return r["id"], ""
+        return None, text
+    if value and not con.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone():
+        raise err(400, missing)
+    return value or None, ""
+
+
+def _check_refs(con, data: EventIn) -> tuple:
+    """Liefert (organizer_id, organizer_text, track_id, track_text). Veranstalter und Strecke dürfen Freitext sein,
+    IDs und die Rennserie müssen in den Stammdaten existieren (oder leer sein)."""
+    refs = (*_ref_or_text(con, "organizers", data.organizer_id, "err.organizer_not_found"),
+            *_ref_or_text(con, "tracks", data.track_id, "err.track_not_found"))
     if data.series_id and not con.execute("SELECT 1 FROM series WHERE id = ?", (data.series_id,)).fetchone():
         raise err(400, "err.series_not_found")
+    return refs
+
+
+def _link_free_text(con, table: str, ref_id: int, name: str) -> None:
+    """Neuer oder umbenannter Stammdaten-Eintrag: Events mit genau diesem Freitext darauf umhängen."""
+    col = {"organizers": "organizer", "tracks": "track"}.get(table)
+    if not col:
+        return
+    ids = [(ref_id, r["id"]) for r in con.execute(f"SELECT id, {col}_text AS t FROM events WHERE {col}_text != ''")
+           if r["t"].casefold() == name.casefold()]
+    con.executemany(f"UPDATE events SET {col}_id = ?, {col}_text = '' WHERE id = ?", ids)
 
 
 def _public_name(username: str) -> str:
@@ -463,7 +499,8 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
         f"SELECT e.id, e.title, e.start_date, e.end_date, e.note, e.visibility, e.group_id, e.created_by, "
         f"u.username AS creator, g.name AS group_name, g.color AS group_color, "
         f"(SELECT gm.is_owner FROM group_members gm WHERE gm.group_id = e.group_id AND gm.user_id = :uid) AS group_owner, "
-        f"e.organizer_id, o.name AS organizer_name, e.track_id, t.name AS track_name, e.series_id, s.name AS series_name "
+        f"e.organizer_id, o.name AS organizer_name, e.track_id, t.name AS track_name, e.series_id, s.name AS series_name, "
+        f"e.organizer_text, e.track_text "
         f"FROM events e LEFT JOIN users u ON u.id = e.created_by LEFT JOIN groups_ g ON g.id = e.group_id "
         f"LEFT JOIN organizers o ON o.id = e.organizer_id LEFT JOIN tracks t ON t.id = e.track_id "
         f"LEFT JOIN series s ON s.id = e.series_id "
@@ -491,6 +528,10 @@ def _load_events(con, user: User, event_id: Optional[int] = None) -> list[dict]:
     for r in rows:
         ms = by_event[r["id"]]
         ev = dict(r)
+        for k in ("organizer", "track"):             # Freitext: steht in <k>_id und <k>_name
+            text = ev.pop(f"{k}_text")
+            if ev[f"{k}_id"] is None and text:
+                ev[f"{k}_id"] = ev[f"{k}_name"] = text
         ev["creator"] = _public_name(ev["creator"] or "") if ev["creator"] else ev["creator"]
         creator_id, is_group_owner = ev.pop("created_by"), bool(ev.pop("group_owner"))
         if ev["visibility"] == "public":
@@ -553,12 +594,11 @@ def create_event(data: EventIn, request: Request, user: User = Depends(current_u
     # Jeder angemeldete Benutzer legt Termine an: öffentlich (alle), für eine seiner Gruppen (Crew) oder privat
     with db.connect() as con:
         gid = _check_target(con, data, user)
-        _check_refs(con, data)
+        oid, otext, tid, ttext = _check_refs(con, data)
         cur = con.execute("INSERT INTO events (title, start_date, end_date, note, visibility, group_id, created_by, "
-                          "organizer_id, track_id, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          "organizer_id, organizer_text, track_id, track_text, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (data.title, data.start_date.isoformat(), data.end_date.isoformat(), data.note,
-                           data.visibility, gid, user.id, data.organizer_id or None, data.track_id or None,
-                           data.series_id or None))
+                           data.visibility, gid, user.id, oid, otext, tid, ttext, data.series_id or None))
         ev = _load_events(con, user, cur.lastrowid)[0]
         row = con.execute("SELECT * FROM events WHERE id = ?", (cur.lastrowid,)).fetchone()
     log(request, user, "event_angelegt", _label(row))
@@ -574,15 +614,14 @@ def update_event(event_id: int, data: EventIn, request: Request, user: User = De
         if changed and not user.is_admin and old["created_by"] != user.id:
             raise err(403, "err.vis_creator_only")
         gid = _check_target(con, data, user)
-        _check_refs(con, data)
+        oid, otext, tid, ttext = _check_refs(con, data)
         # Wird ein Event privat, gehört es danach dem, der es privat gemacht hat
         owner = user.id if data.visibility == "private" and old["visibility"] != "private" else old["created_by"]
         con.execute("UPDATE events SET title = ?, start_date = ?, end_date = ?, note = ?, visibility = ?, "
-                    "group_id = ?, created_by = ?, organizer_id = ?, track_id = ?, series_id = ?, "
+                    "group_id = ?, created_by = ?, organizer_id = ?, organizer_text = ?, track_id = ?, track_text = ?, series_id = ?, "
                     "updated_at = datetime('now') WHERE id = ?",
                     (data.title, data.start_date.isoformat(), data.end_date.isoformat(), data.note,
-                     data.visibility, gid, owner, data.organizer_id or None, data.track_id or None,
-                     data.series_id or None, event_id))
+                     data.visibility, gid, owner, oid, otext, tid, ttext, data.series_id or None, event_id))
         _prune_marks(con, event_id)
         ev = _load_events(con, user, event_id)[0]
         new = con.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
@@ -1052,6 +1091,7 @@ def _ref_save(table: str, ref_id: Optional[int], payload: dict, request: Request
             con.execute(f"UPDATE {table} SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?",
                         [data[c] for c in cols] + [ref_id])
             action = f"{label}_geaendert"
+        _link_free_text(con, table, ref_id, data["name"])
     log(request, admin, action, data["name"])
     return {"id": ref_id}
 
@@ -1133,8 +1173,8 @@ OWN_UID = re.compile(r"^jahresplaner-(\d+)@jahresplaner$")
 def export_ics(request: Request, admin: User = Depends(admin_user)):
     with db.connect() as con:
         rows = con.execute(
-            "SELECT e.id, e.title, e.start_date, e.end_date, e.note, e.ics_uid, o.name AS organizer, "
-            "t.name AS track, t.location AS track_location FROM events e "
+            "SELECT e.id, e.title, e.start_date, e.end_date, e.note, e.ics_uid, COALESCE(o.name, e.organizer_text) AS organizer, "
+            "COALESCE(t.name, e.track_text) AS track, t.location AS track_location FROM events e "
             "LEFT JOIN organizers o ON o.id = e.organizer_id LEFT JOIN tracks t ON t.id = e.track_id "
             "WHERE e.visibility = 'public' ORDER BY e.start_date, e.title").fetchall()
     events = [{"uid": r["ics_uid"] or f"jahresplaner-{r['id']}@jahresplaner", "title": r["title"],
@@ -1165,6 +1205,7 @@ def _ref_id(con, table: str, name: str, create: bool, created: list, location: s
         cur = con.execute("INSERT INTO tracks (name, location) VALUES (?, ?)", (name, location[:200]))
     else:
         cur = con.execute(f"INSERT INTO {table} (name) VALUES (?)", (name,))
+    _link_free_text(con, table, cur.lastrowid, name)
     created.append(T(lang, "import.ref.track" if table == "tracks" else "import.ref.organizer", name=name))
     return cur.lastrowid
 
@@ -1247,6 +1288,8 @@ def import_ics(data: IcsIn, request: Request, admin: User = Depends(admin_user))
                 con.execute("UPDATE events SET title = ?, start_date = ?, end_date = ?, note = ?, "
                             "organizer_id = COALESCE(?, organizer_id), track_id = COALESCE(?, track_id), updated_at = datetime('now') WHERE id = ?",
                             (title, start, end, note, oid, tid, existing["id"]))
+                con.execute("UPDATE events SET organizer_text = CASE WHEN organizer_id IS NULL THEN organizer_text ELSE '' END, "
+                            "track_text = CASE WHEN track_id IS NULL THEN track_text ELSE '' END WHERE id = ?", (existing["id"],))
                 res["aktualisiert"] += 1
             else:
                 con.execute("INSERT INTO events (title, start_date, end_date, note, visibility, created_by, "
