@@ -536,6 +536,18 @@ def list_events(user: User = Depends(viewer)):
         return _load_events(con, user)
 
 
+@app.get("/api/admin/masked-events")
+def masked_events(user: User = Depends(admin_user)):
+    """Admin-Ansicht: private und Gruppen-Termine, die der Admin selbst nicht sehen darf – anonymisiert.
+    Bewusst nur Art und Datum: kein Titel, keine Notiz, kein Name, keine Gruppe und keine Event-ID."""
+    with db.connect() as con:
+        return [dict(r) for r in con.execute(
+            f"SELECT e.visibility, e.start_date, e.end_date FROM events e "
+            f"WHERE e.end_date >= :first AND e.start_date <= :last AND NOT {VISIBLE} "
+            f"ORDER BY e.start_date, e.end_date DESC, e.visibility",
+            {"uid": user.id, "first": f"{YEAR}-01-01", "last": f"{YEAR}-12-31"})]
+
+
 @app.post("/api/events", dependencies=[Depends(_require_json)])
 def create_event(data: EventIn, request: Request, user: User = Depends(current_user)):
     # Jeder angemeldete Benutzer legt Termine an: öffentlich (alle), für eine seiner Gruppen (Crew) oder privat

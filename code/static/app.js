@@ -6,7 +6,7 @@ const state = { version: null, me: null, year: 2027, events: [], groups: [], hol
 
 async function loadEvents() {
   const { v } = await api("GET", "/api/version");      // Version vor den Daten holen: verpasst keine Änderung
-  [state.events, state.groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+  [state.events, state.groups] = await Promise.all([fetchEvents(state.me), api("GET", "/api/groups"), loadRefs()]);
   state.version = v;
   buildRefFilter($("rf"), state.groups, render);
   hideTip();
@@ -45,6 +45,7 @@ window.addEventListener("focus", checkForUpdates);
 
 function applyRole() {
   $("admin-link").hidden = !state.me.is_admin;
+  buildAdminView($("admin-view"), state.me, loadEvents);
   $("admin-hint").hidden = !canCreate(state.me);
 }
 
@@ -65,8 +66,8 @@ function assignLanes(segs) {
 }
 
 function eventButton(ev, cls) {
-  const b = el("button", `ev ${ev.my_status || "none"} ${cls || ""}`);
-  b.type = "button";
+  const b = el(ev.masked ? "div" : "button", `ev ${ev.my_status || "none"} ${ev.masked ? "masked" : ""} ${cls || ""}`);
+  if (!ev.masked) b.type = "button";
   b.dataset.id = ev.id;
   b.setAttribute("aria-label", `${ev.title} (${catName(ev)})`);
   return paint(b, ev);
@@ -195,7 +196,8 @@ function renderWeek() {
   for (const seg of segs) {
     const ev = seg.ev;
     const b = eventButton(ev, `big ${seg.contL ? "cont-l" : ""} ${seg.contR ? "cont-r" : ""}`);
-    b.append(el("span", "meta cat-line", visLabel(ev)), el("strong", null, ev.title));
+    b.append(el("span", "meta cat-line", visLabel(ev)));
+    if (!ev.masked) b.append(el("strong", null, ev.title));
     const days = daysBetween(parse(ev.start_date), parse(ev.end_date)) + 1;
     b.append(el("span", "meta", days > 1 ? `${fmtShort(parse(ev.start_date))} – ${fmtShort(parse(ev.end_date))} · ${daysText(days)}` : daysText(1)));
     if (refText(ev)) b.append(el("span", "meta", refText(ev)));
@@ -248,6 +250,7 @@ function showYear() {
 
 /* ---------- Event-Dialog ---------- */
 function openEvent(id) {
+  if (id < 0) return;                                        // anonymisierter Termin: keine Details
   state.openEventId = id;
   track("event_angesehen", id);
   refreshEventDialog();
@@ -441,9 +444,11 @@ const tip = $("tip");
 
 function fillTip(ev) {
   tip.replaceChildren();
-  tip.append(paint(el("span", "cat-badge", visLabel(ev)), ev), el("strong", null, ev.title));
+  tip.append(paint(el("span", "cat-badge", visLabel(ev)), ev));
+  if (!ev.masked) tip.append(el("strong", null, ev.title));
   const days = daysBetween(parse(ev.start_date), parse(ev.end_date)) + 1;
   tip.append(el("div", "tip-dates", days > 1 ? `${fmt(ev.start_date)} – ${fmt(ev.end_date)} (${daysText(days)})` : fmt(ev.start_date)));
+  if (ev.masked) { tip.firstChild.classList.add("tip-masked"); tip.append(el("div", "tip-empty", t("mask.hint"))); return; }
   if (refText(ev)) tip.append(el("div", "tip-dates", refText(ev)));
   const gIn = groupNamesIn(ev, state.groups);
   if (gIn.length) tip.append(el("div", "tip-dates", t("ev.group_in", { names: gIn.join(", ") })));
@@ -543,6 +548,7 @@ function applyTexts() {
 document.addEventListener("i18n", () => {
   if (!state.me) return;
   applyTexts();
+  buildAdminView($("admin-view"), state.me, loadEvents);
   syncManagerMenu();
   buildRefFilter($("rf"), state.groups, render);
   render();

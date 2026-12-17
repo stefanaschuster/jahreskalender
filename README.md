@@ -45,7 +45,7 @@ Daten liegen in `$APP_DATA/kalender.db`. Ohne `APP_DATA` (selbst gehostet) ist d
 | Rolle | Darf |
 |---|---|
 | **Besucher** (ohne Konto) | öffentliche Termine sehen |
-| **Benutzer** | Status setzen, Gruppen gründen/beitreten, **private Termine** anlegen – nur für ihn selbst sichtbar, auch nicht für Admins |
+| **Benutzer** | Status setzen, Gruppen gründen/beitreten, **private Termine** anlegen – Inhalt nur für ihn selbst sichtbar, auch nicht für Admins (die sehen nur Art und Datum) |
 | **Eventmanager** | zusätzlich öffentliche Termine *seiner* Veranstalter anlegen, ändern, löschen und deren Angaben (Website, E-Mail, Telefon, Notiz) pflegen. Zuordnung durch den Admin |
 | **Admin** | alles: öffentliche und Gruppen-Termine, Stammdaten, Benutzer, ICS-Import/-Export, Erklär-Videos |
 
@@ -95,6 +95,7 @@ Benutzer, Gruppen und Protokoll bleiben. Vorher wird `data/kalender-vor-loeschun
 - **Daten auf racedat** (seit 2.5.0): Bei Terminen mit Rennstrecke führt „Daten für <Strecke> auf racedat“ in den racedat-Datenviewer (`RACEDAT_URL` aus `.env` + `/analyze?track=<Name>`); die Rundenauswahl öffnet dort auf die Strecke gefiltert (Namen werden tolerant zugeordnet).
 - **Neuer Termin:** in der Jahresansicht über Tage ziehen oder in der Wochenansicht einen Tag anklicken (Handy: „+“).
 - **Kategorien** Öffentlich / je Gruppe / Privat: Legende oben blendet ein und aus. Filter nach Rennserie, Veranstalter, Strecke und Gruppe.
+- **Nutzer-Ansicht / Admin-Ansicht** (nur Admins): Die Admin-Ansicht zeigt alle Termine im System, fremde private und Gruppen-Termine anonymisiert (nur Art und Datum, `/api/admin/masked-events`).
 - **Gruppen:** gründen, per Einladungslink beitreten, Owner verwalten Mitglieder und legen fest, ob die Gruppe an einem Event teilnimmt.
 - **Kalender-Abo:** geheimer ICS-Link für eigene Termine, alle Termine oder je Gruppe.
 - **Meine Veranstalter** (Eventmanager): im Benutzermenü bzw. Handy-Menü.

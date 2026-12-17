@@ -5,12 +5,13 @@ const state = { version: null, me: null, year: 2027, events: [], groups: [], hol
   month: null, day: null, openId: null, editId: null };
 const RANK = { gebucht: 3, geplant: 2, offen: 1 };
 const statusOf = (ev) => ev.my_status || "offen";
-const byStatus = (a, b) => RANK[statusOf(b)] - RANK[statusOf(a)];
+const rankOf = (ev) => (ev.masked ? 0 : RANK[statusOf(ev)]);      // anonymisierte Termine zuletzt
+const byStatus = (a, b) => rankOf(b) - rankOf(a);
 
 /* ---------- Daten ---------- */
 async function loadEvents() {
   const { v } = await api("GET", "/api/version");
-  [state.events, state.groups] = await Promise.all([api("GET", "/api/events"), api("GET", "/api/groups"), loadRefs()]);
+  [state.events, state.groups] = await Promise.all([fetchEvents(state.me), api("GET", "/api/groups"), loadRefs()]);
   state.version = v;
   buildRefFilter($("m-rf"), state.groups, render);
   render();
@@ -42,6 +43,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 
 function applyRole() {
   $("m-admin").hidden = !state.me.is_admin;
+  buildAdminView($("m-admin-view"), state.me, loadEvents);
   $("m-add").hidden = !canCreate(state.me);                     // Events anlegen nur als Admin oder Eventmanager
 }
 
@@ -72,7 +74,7 @@ function renderYear() {
       const dt = mk(state.year, m, d), dIso = iso(dt);
       const c = el("span", "md", String(d));
       const top = eventsOn(dIso, evs).sort(byStatus)[0];    // wichtigstes Event des Tages bestimmt die Farbe
-      if (top) { c.classList.add(`s-${statusOf(top)}`); paint(c, top); }
+      if (top) { c.classList.add(top.masked ? "s-masked" : `s-${statusOf(top)}`); paint(c, top); }
       if (wd(dt) >= 5) c.classList.add("we");
       if (state.holidays.has(dIso)) c.classList.add("hol");
       if (dIso === todayIso) c.classList.add("today");
@@ -109,7 +111,7 @@ function renderMonth() {
     cell.append(el("span", "m-num", String(d)));
     const bars = el("span", "m-bars");
     const on = eventsOn(dIso, evs).sort(byStatus);
-    for (const e of on.slice(0, 3)) bars.append(paint(el("i", `s-${statusOf(e)}`), e));
+    for (const e of on.slice(0, 3)) bars.append(paint(el("i", e.masked ? "s-masked" : `s-${statusOf(e)}`), e));
     if (on.length > 3) bars.append(el("b", null, `+${on.length - 3}`));
     cell.append(bars);
     grid.append(cell);
@@ -158,6 +160,13 @@ function dateText(ev) {
 }
 
 function card(ev) {
+  if (ev.masked) {                                            // anonymisiert: nur Art und Datum, kein Tippen
+    const c = paint(el("article", "m-card s-masked"), ev);
+    const head = el("div", "m-card-head");
+    head.append(el("span", "m-card-cat", visLabel(ev)), el("span", "muted", dateText(ev)));
+    c.append(head);
+    return c;
+  }
   const c = paint(el("article", `m-card s-${statusOf(ev)}`), ev);
   const head = el("button", "m-card-head");
   head.type = "button";
@@ -393,6 +402,7 @@ function applyTexts() {
 document.addEventListener("i18n", () => {
   if (!state.me) return;
   applyTexts();
+  buildAdminView($("m-admin-view"), state.me, loadEvents);
   syncManagerMenu();
   buildRefFilter($("m-rf"), state.groups, render);
   render();
