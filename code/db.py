@@ -1,12 +1,18 @@
 """SQLite-Zugriff und Passwort-Hashing (nur Standardbibliothek)."""
+import asyncio
 import hashlib
 import hmac
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
+
+import anyio.to_thread
 
 DB_PATH = Path(os.environ["APP_DATA"]) / "kalender.db"
+MAX_THREADS = 8                          # gleichzeitige Anfragen in Threads (Standard 40 kostet unnötig RAM)
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -143,15 +149,32 @@ _USER_COLUMNS = {
 }
 
 
-def connect() -> sqlite3.Connection:
+@contextmanager
+def connect() -> Iterator[sqlite3.Connection]:
+    """with db.connect() as con: – Commit am Ende, Rollback bei Fehler, danach immer schließen.
+    (sqlite3 selbst schließt die Verbindung am Ende von with nicht.)"""
     con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
-    con.execute("PRAGMA journal_mode = WAL")
-    return con
+    try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys = ON")
+        con.execute("PRAGMA journal_mode = WAL")
+        with con:
+            yield con
+    finally:
+        con.close()
+
+
+def _limit_threads() -> None:
+    """Obergrenze für den Thread-Pool der App setzen. Ohne Ereignisschleife (user.py) gibt es keinen Pool."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    anyio.to_thread.current_default_thread_limiter().total_tokens = MAX_THREADS
 
 
 def init_db() -> None:
+    _limit_threads()
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connect() as con:
         con.executescript(SCHEMA)
