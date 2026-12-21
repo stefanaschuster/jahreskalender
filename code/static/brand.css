@@ -364,3 +364,37 @@ html.fam-compact .topbar .fam-burger { margin-left: 6px; }
   #intro-play { order: 3; }
   #intro-close { position: absolute; top: 8px; right: 8px; }
 }
+
+/* Verwaltung wie racedat und race-tracker: normale Seite (kein innerer Scrollbereich, Fußzeile am Ende),
+   Tabellen mit Luft, Hinweise mit Abstand, Leer-Meldung im Kasten */
+body:has(main.admin) { display: block; height: auto; min-height: 100%; }
+html:has(main.admin) { height: auto; }
+main.admin { display: block !important; overflow: visible !important; flex: none; }
+body:has(main.admin) .app-foot { width: calc(100% - 64px); max-width: 1216px; margin: 80px auto 0; padding: 32px 0 40px !important;
+  border-top: 1px solid var(--line); background: none !important; box-sizing: border-box; position: static; }
+main.admin .table-wrap { margin: 0; }
+main.admin table.data { font-size: 14px; }
+main.admin table.data th { padding: 12px 14px; white-space: nowrap; }
+main.admin table.data td { padding: 12px 14px; vertical-align: middle; }
+main.admin table#users td, main.admin table[id^="ref-"] td { white-space: nowrap; }
+main.admin table.data td.manage { white-space: nowrap; }
+main.admin table.data td.manage .btn { padding: 5px 12px; font-size: 13px; }
+main.admin table.data td.manage .btn + .btn { margin-left: 6px; }
+main.admin table.data tbody tr:hover td { background: #F6F7F8; }
+main.admin section > p.muted.small { margin: 14px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); max-width: 900px; }
+main.admin section > p.muted.small[id$="-empty"], main.admin #log-empty { margin: 0; padding: 18px 20px; background: #FFFFFF;
+  border: 1px solid var(--line); border-top: 0; font-size: 14px; max-width: none; }
+main.admin .table-wrap:has(+ p[id$="-empty"]:not([hidden])) { border-bottom: 0; }
+main.admin .ics-box { padding: 20px 24px; gap: 16px; }
+main.admin .ics-box p { font-size: 14px; line-height: 1.55; }
+main.admin .section-head { margin: 0 0 16px; }
+main.admin #btn-more { margin-top: 14px; }
+@media (max-width: 640px) { body:has(main.admin) .app-foot { width: calc(100% - 32px); } }
+/* Benutzer: Knöpfe der Spalte „Verwalten“ dürfen umbrechen, damit die Tabelle ohne Querscrollen passt */
+main.admin table#users td.manage { white-space: normal; min-width: 190px; }
+main.admin table#users td.manage .btn { margin: 3px 6px 3px 0 !important; }
+main.admin table#users th, main.admin table#users td { padding-left: 10px; padding-right: 10px; }
+main.admin table#users th { white-space: normal; line-height: 1.35; vertical-align: bottom; }
+main.admin table#users td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+main.admin table#users td:nth-child(3) { white-space: normal; min-width: 130px; max-width: 220px; }
+main.admin table#users th:nth-child(-n+3) { white-space: nowrap; }
