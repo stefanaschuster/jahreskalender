@@ -310,3 +310,57 @@ main.admin table.data th { font: 500 10.5px/1.3 "JetBrains Mono", ui-monospace, 
 .tb-actions .usermenu .btn { background: none !important; border: 0 !important; box-shadow: none; }
 .tb-actions .usermenu:has(#username:empty) { display: none; }
 .tb-actions .fam { margin-left: 0; margin-right: -10px; }
+
+/* Eigene Seiten (So geht's, Gruppen, Kalender-Abo, Einstellungen, Meine Veranstalter) im Raster wie racedat */
+.kopf { display: flex; align-items: center; gap: 2px; }
+.kopf .btn.on { color: var(--accent) !important; background: none !important; box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+.kopf .tb-user { font-size: 14px; color: var(--muted); padding: 0 4px 0 8px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf .btn:not(.primary) { background: none !important; border: 0 !important; box-shadow: none; }
+.kopf .btn.on { box-shadow: inset 0 -2px 0 var(--accent) !important; }
+body.seite-body { display: flex; flex-direction: column; min-height: 100vh; }
+main.seite { display: block; width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px max(32px, calc((100% - 1216px) / 2)) 48px; box-sizing: border-box; flex: 1; }
+.seite-head { margin: 0 0 24px; }
+.seite-head .eyebrow { display: block; font: 500 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.seite-head h2 { margin: 0; font: 700 clamp(36px, 5vw, 56px)/1.02 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.03em; color: var(--text); }
+#seite-body { max-width: 860px; }
+#seite-body > .feed-list, #seite-body > .gp, #seite-body .settings-row, #seite-body .bulk-vis { background: var(--surface); border: 1px solid var(--line); padding: 16px 20px; }
+#seite-body .bulk-vis { margin-top: 16px; }
+.seite-lead { font-size: 16px; line-height: 1.6; color: #2E333B; margin: 0 0 20px; }
+.seite-video { display: block; width: 100%; max-width: 860px; background: #14171C; margin: 0 0 20px; }
+@media (max-width: 640px) { main.seite { padding: 20px 16px 32px; } }
+main.admin .table-wrap { overflow-x: auto; }
+
+/* Seitentitel wie racedat: Eyebrow 11 px, Titel 56 px, gleiche Höhe unter dem Kopf */
+.seite-head { margin-top: 28px !important; }
+main.admin .adm-head { margin-top: 56px !important; }
+.seite-head h2, .adm-head h1, body.legal-body main.legal > h1 { font: 650 clamp(40px, 5vw, 56px)/1.02 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  letter-spacing: -.02em !important; color: var(--text); margin: 0 0 18px; }
+body.legal-body main.legal > .eyebrow { font: 500 11px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; }
+body.legal-body main.legal { max-width: 1280px; width: 100%; margin: 0 auto; padding: 48px max(32px, calc((100% - 1216px) / 2)) 0; box-sizing: border-box; }
+body.legal-body main.legal > * { max-width: 860px; }
+body.login-body { flex-direction: column; justify-content: flex-start; }
+body.login-body .topbar { width: 100%; align-self: stretch; }
+body.login-body .login-card { margin: 72px auto 0; }
+
+/* Fußzeile wie racedat: Linie, Schreibmaschinenschrift, links bündig im Raster */
+.app-foot { text-align: left !important; font: 11px/1.6 "JetBrains Mono", ui-monospace, monospace !important; letter-spacing: .05em; color: var(--faint); }
+body.seite-body .app-foot, body.legal-body .app-foot, .legal-foot { width: calc(100% - 64px); max-width: 1216px; margin: 80px auto 0; padding: 32px 0 40px !important;
+  border-top: 1px solid var(--line); background: none !important; box-sizing: border-box; }
+
+/* Menü-Modus (Navigation passt nicht in die Zeile): Name, Racing-Apps, Sprache, Menü-Knopf in einer Zeile */
+html.fam-compact .topbar .tb-row:first-child { flex-wrap: nowrap; }
+html.fam-compact .topbar #title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+html.fam-compact .topbar .tb-row:first-child .tb-actions { margin-left: auto; flex: none; }
+html.fam-compact .topbar .lang { margin-left: 12px; }
+html.fam-compact .topbar .fam-burger { margin-left: 6px; }
+@media (max-width: 720px) { .topbar .tb-row:first-child { min-height: 56px; padding-right: 10px; } }
+@media (max-width: 480px) { .topbar #title .title-year { display: none; } }
+@media (max-width: 720px) { .topbar .tb-row:first-child { min-height: 56px; padding-top: 0; padding-bottom: 0; } }
+/* Handy: Erklärvideo-Hinweis untereinander statt zusammengequetscht */
+@media (max-width: 640px) {
+  .intro { flex-wrap: wrap; position: relative; gap: 12px; padding-right: 44px; }
+  .intro-text { flex: 1 1 100%; order: 2; }
+  .intro-thumb { order: 1; }
+  #intro-play { order: 3; }
+  #intro-close { position: absolute; top: 8px; right: 8px; }
+}

@@ -10,7 +10,14 @@
 <link rel="stylesheet" href="/static/brand.css">
 </head>
 <body class="login-body">
-<div class="lang login-lang" data-lang-switch></div>
+<header class="topbar">
+  <div class="tb-row">
+    <h1 id="title"><a href="/" data-i18n="app.name">racingkalender</a></h1>
+    <div class="tb-actions">
+      <div class="lang" data-lang-switch></div>
+    </div>
+  </div>
+</header>
 <main class="login-card">
   <div class="eyebrow" data-i18n="login.eyebrow"></div>
   <h1>racingkalender</h1>
@@ -23,5 +30,7 @@
 <p class="legal-links-foot"><a href="/" data-i18n="login.no_account"></a> · <a href="/static/impressum.html" data-i18n="foot.imprint"></a> · <a href="/static/datenschutz.html" data-i18n="foot.privacy"></a></p>
 <script src="/static/auth.js"></script>
 <script src="/static/login.js"></script>
+<script src="/static/kopf.js?v=1"></script>
+<script src="/static/family.js?v=2" data-app="kalender" data-before=".topbar .tb-actions .lang" data-nav=".topbar .kopf" data-head=".topbar .tb-row" defer></script>
 </body>
 </html>

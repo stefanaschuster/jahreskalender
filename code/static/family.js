@@ -1,7 +1,9 @@
 /* Racing-Apps: racedat, race-tracker, racingkalender untereinander verlinken.
    Drei Farbpunkte im Kopf öffnen eine kleine Liste der drei Apps. Dieselbe Datei liegt in allen drei Apps.
    Einbinden: <script src="/static/family.js" data-app="racedat|tracker|kalender" data-before="CSS-Selektor" defer></script>
-   data-before: Element im Kopf, vor dem die Punkte stehen (meist der Sprachumschalter). */
+   data-before: Element im Kopf, vor dem die Punkte stehen (meist der Sprachumschalter).
+   data-nav, data-head (optional): Navigation und Kopf der Seite. Auf dem Handy klappt die Navigation dann hinter einem
+   Menü-Knopf auf, Punkte und Sprache bleiben in der Kopfzeile (wie bei race-tracker). */
 (function () {
   const me = document.currentScript;
   const APP = (me && me.dataset.app) || "";
@@ -17,14 +19,16 @@
   const lang = () => (document.cookie.match(/(?:^|;\s*)ir_lang=(de|en)\b/) || [])[1]
     || ((document.documentElement.lang || "").slice(0, 2) === "en" ? "en" : "de");
   const L = {
-    de: { title: "Racing-Apps", here: "hier", open: "Racing-Apps anzeigen" },
-    en: { title: "Racing apps", here: "you are here", open: "Show racing apps" },
+    de: { title: "Racing-Apps", here: "hier", open: "Racing-Apps anzeigen", menu: "Menü" },
+    en: { title: "Racing apps", here: "you are here", open: "Show racing apps", menu: "Menu" },
   };
 
   const CSS_HREF = ((me && me.src) || "").replace(/\.js(\?.*)?$/, ".css$1");
   const TINT = { racedat: "#FFF0E6", tracker: "#E3F4F6", kalender: "#EFEBFC" };
 
+  let famBox = null, famRef = null;
   function build() {
+    if (famBox) { menu(famBox, famRef); return; }
     if (document.querySelector(".fam")) return;
     const ref = BEFORE && document.querySelector(BEFORE);
     if (!ref) return;
@@ -94,6 +98,55 @@
     btn.addEventListener("click", (e) => { e.stopPropagation(); set(!box.classList.contains("open")); });
     document.addEventListener("click", (e) => { if (!box.contains(e.target) && !pop.contains(e.target)) set(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+    famBox = box; famRef = ref;
+    menu(box, ref);
+  }
+
+  // Wenn die Navigation nicht in die Kopfzeile passt (Handy, Tablet): Navigation hinter einem Menü-Knopf,
+  // Punkte und Sprache bleiben in der Kopfzeile. Gibt es schon einen Menü-Knopf (#nav-burger), wird er benutzt.
+  function menu(box, ref) {
+    const nav = me && me.dataset.nav && document.querySelector(me.dataset.nav);
+    const head = me && me.dataset.head && document.querySelector(me.dataset.head);
+    if (!nav || !head || head.classList.contains("fam-head")) return;
+    nav.classList.add("fam-nav");
+    head.classList.add("fam-head");
+    let last = nav;
+    for (const el of [box, ref]) if (nav.contains(el)) { last.after(el); last = el; }
+    const root = document.documentElement;
+    let b = head.querySelector("#nav-burger");
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button";
+      b.className = "fam-burger";
+      b.setAttribute("aria-expanded", "false");
+      b.innerHTML = "<span></span>";
+      ref.after(b);
+      const label = () => b.setAttribute("aria-label", L[lang()].menu);
+      label();
+      document.addEventListener("i18n", label);
+      const open = (o) => { root.classList.toggle("fam-menu", o); b.setAttribute("aria-expanded", String(o)); };
+      b.addEventListener("click", (e) => { e.stopPropagation(); open(!root.classList.contains("fam-menu")); });
+      document.addEventListener("click", (e) => {
+        if (root.classList.contains("fam-menu") && (!nav.contains(e.target) || e.target.closest("a"))) open(false);
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
+    }
+    // Passt alles in eine Zeile? Dazu kurz ohne Menü-Modus messen (ohne Neuzeichnen dazwischen).
+    function fit() {
+      const was = root.classList.contains("fam-compact");
+      root.classList.remove("fam-compact");
+      const tooWide = nav.scrollWidth > nav.clientWidth + 2 || head.scrollWidth > head.clientWidth + 2
+        || head.scrollHeight > head.clientHeight + 2 || head.getBoundingClientRect().height > 76;
+      root.classList.toggle("fam-compact", tooWide);
+      if (was && !tooWide) { root.classList.remove("fam-menu"); document.body.classList.remove("nav-open"); }
+    }
+    let t = 0;
+    const later = () => { clearTimeout(t); t = setTimeout(fit, 30); };
+    fit();
+    window.addEventListener("resize", later);
+    document.addEventListener("i18n", later);
+    new MutationObserver(later).observe(nav, { childList: true, subtree: true, characterData: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   }
 
   /* Gemeinsamer Abgleich von Streckennamen (wie racedat: klein, nur Buchstaben/Ziffern, doppelte Buchstaben einfach). */
@@ -106,5 +159,6 @@
   else build();
   // Seiten, die ihren Kopf erst per Skript bauen: kurz nachsehen
   let n = 0;
-  const iv = setInterval(() => { build(); if (document.querySelector(".fam") || ++n > 20) clearInterval(iv); }, 250);
+  const done = () => document.querySelector(".fam") && !(me && me.dataset.nav && !document.querySelector(".fam-head"));
+  const iv = setInterval(() => { build(); if (done() || ++n > 20) clearInterval(iv); }, 250);
 })();

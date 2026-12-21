@@ -10,11 +10,16 @@
 <link rel="stylesheet" href="/static/brand.css">
 </head>
 <body class="legal-body">
-<main class="legal">
-  <div class="legal-top">
-    <p class="legal-eyebrow"><a href="/" data-i18n="legal.back"></a></p>
-    <div class="lang" data-lang-switch></div>
+<header class="topbar">
+  <div class="tb-row">
+    <h1 id="title"><a href="/" data-i18n="app.name">racingkalender</a></h1>
+    <div class="tb-actions">
+      <div class="lang" data-lang-switch></div>
+    </div>
   </div>
+</header>
+<main class="legal">
+  <p class="eyebrow" data-i18n="legal.eyebrow"></p>
   <h1 data-i18n="imprint.h1"></h1>
   <p class="legal-binding" data-i18n="legal.binding"></p>
 
@@ -49,5 +54,7 @@
   </footer>
 </main>
 <script src="/static/legal.js"></script>
+<script src="/static/kopf.js?v=1"></script>
+<script src="/static/family.js?v=2" data-app="kalender" data-before=".topbar .tb-actions .lang" data-nav=".topbar .kopf" data-head=".topbar .tb-row" defer></script>
 </body>
 </html>

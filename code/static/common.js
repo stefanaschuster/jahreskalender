@@ -673,6 +673,14 @@ function openMyOrganizers() {
   const mine = refs.organizers.filter((r) => ids.includes(r.id));
   if (mine.length === 1) { showRef("organizer", mine[0].id); return; }
   const f = refFrame(t("ref.manager"), t("ref.my_organizers"));
+  f.body.append(myOrganizersList());
+  refShow(f);
+}
+
+// Liste der Veranstalter, die der Benutzer als Eventmanager pflegt (Dialog oder Seite /veranstalter)
+function myOrganizersList() {
+  const ids = managedIds(currentMe());
+  const mine = refs.organizers.filter((r) => ids.includes(r.id));
   const list = el("div", "feed-list");
   if (!mine.length) list.append(el("p", "muted", t("ref.no_assigned")));
   for (const r of mine) {
@@ -687,22 +695,18 @@ function openMyOrganizers() {
     row.append(txt, acts);
     list.append(row);
   }
-  f.body.append(list);
-  refShow(f);
+  return list;
 }
 
-// Menüeintrag „Meine Veranstalter“ – nur für Eventmanager; wird nach jedem Laden der Stammdaten abgeglichen
+// Menüeintrag „Meine Veranstalter“ in der Handy-Ansicht – nur für Eventmanager; wird nach jedem Laden der Stammdaten abgeglichen
 function syncManagerMenu() {
   const me = currentMe();
   const show = isManager(me);
   let b = $("my-orgs");
   if (!show) { if (b) b.remove(); return; }
   if (b) { b.textContent = t("ref.my_organizers"); return; }
-  const desktop = $("user-menu"), mobile = $("m-menu");
-  if (desktop) {
-    b = el("button", "btn", t("ref.my_organizers"));
-    $("btn-settings").before(b);
-  } else if (mobile) {
+  const mobile = $("m-menu");                      // Desktop: eigener Menüpunkt im Kopf (kopf.js, Seite /veranstalter)
+  if (mobile) {
     b = el("button", "m-row", t("ref.my_organizers"));
     mobile.querySelector(".sheet-body").insertBefore(b, $("m-feed"));
     b.addEventListener("click", () => mobile.close());
@@ -722,22 +726,9 @@ document.addEventListener("click", (e) => {
 /* ---------- Kalender-Abo (ICS-Feed) ----------
    Geheimer Link je Benutzer; Kalender-Apps rufen ihn regelmäßig ab. */
 let feedDialog = null;
-function openFeedDialog(groups) {
-  const mobile = document.body.classList.contains("m");
-  if (!feedDialog) {
-    feedDialog = el("dialog", mobile ? "sheet feed-dlg" : "wide feed-dlg");
-    feedDialog.addEventListener("click", (e) => { if (e.target === feedDialog) feedDialog.close(); });
-    document.body.append(feedDialog);
-  }
-  const body = el("div", mobile ? "sheet-body" : "dlg");
-  const head = el("header");
-  head.append(el("h2", null, t("feed.title")));
-  const close = el("button", mobile ? "btn m-close" : "btn icon", mobile ? t("btn.close") : "✕");
-  close.type = "button";
-  close.setAttribute("aria-label", t("btn.close"));
-  close.addEventListener("click", () => feedDialog.close());
-  if (!mobile) head.append(close);
-  body.append(head, el("p", "muted small", t("feed.intro")));
+// Inhalt des Kalender-Abos in body (Seite /abo oder Dialog); head: Überschrift davor oder nicht
+function feedPanel(body, groups) {
+  body.append(el("p", "muted small", t("feed.intro")));
   const list = el("div", "feed-list");
   const err = el("p", "error");
   err.hidden = true;
@@ -780,13 +771,31 @@ function openFeedDialog(groups) {
     });
     list.append(renew);
   };
+  list.append(el("p", "muted", t("loading")));
+  api("GET", "/api/feed").then((r) => fill(r.url)).catch((ex) => { err.textContent = ex.message; err.hidden = false; });
+}
 
+function openFeedDialog(groups) {
+  const mobile = document.body.classList.contains("m");
+  if (!feedDialog) {
+    feedDialog = el("dialog", mobile ? "sheet feed-dlg" : "wide feed-dlg");
+    feedDialog.addEventListener("click", (e) => { if (e.target === feedDialog) feedDialog.close(); });
+    document.body.append(feedDialog);
+  }
+  const body = el("div", mobile ? "sheet-body" : "dlg");
+  const head = el("header");
+  head.append(el("h2", null, t("feed.title")));
+  const close = el("button", mobile ? "btn m-close" : "btn icon", mobile ? t("btn.close") : "✕");
+  close.type = "button";
+  close.setAttribute("aria-label", t("btn.close"));
+  close.addEventListener("click", () => feedDialog.close());
+  if (!mobile) head.append(close);
+  body.append(head);
+  feedPanel(body, groups);
   if (mobile) body.append(close);
   feedDialog.replaceChildren(body);
-  list.append(el("p", "muted", t("loading")));
   if (!feedDialog.open) feedDialog.showModal();
   document.activeElement?.blur();
-  api("GET", "/api/feed").then((r) => fill(r.url)).catch((ex) => { err.textContent = ex.message; err.hidden = false; });
 }
 
 /* ---------- Gruppen-Teilnahme ----------

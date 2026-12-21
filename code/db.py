@@ -210,10 +210,12 @@ def init_db() -> None:
 
 def _extensions() -> None:
     """Zusätze mit eigenen Routen, beim Start der App geladen (app.py lässt sich über den Connector nicht ändern):
-    racedatmaps – Streckenkarten aus racedat (/api/trackmaps, /trackmaps/<id>.svg)."""
+    racedatmaps – Streckenkarten aus racedat (/api/trackmaps, /trackmaps/<id>.svg);
+    seiten – eigene Seiten statt Dialoge (/so-gehts, /gruppen, /abo, /einstellungen, /veranstalter)."""
     import sys
     if "app" in sys.modules:                    # nur in der laufenden App, nicht in Hilfsskripten
         import racedatmaps  # noqa: F401
+        import seiten  # noqa: F401
 
 
 # scrypt: n=2^14, r=8, p=1 -> ~16 MB RAM pro Hash

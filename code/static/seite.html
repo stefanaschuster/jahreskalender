@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>racingkalender</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/brand.css">
+<link rel="stylesheet" href="/static/settings.css">
+</head>
+<body class="seite-body">
+<!-- Eigene Seiten des Kalenders: So geht's, Gruppen, Kalender-Abo, Einstellungen, Meine Veranstalter (seite.js) -->
+<header class="topbar">
+  <div class="tb-row">
+    <h1 id="title"><a href="/" data-i18n="app.name">racingkalender</a></h1>
+    <div class="tb-actions">
+      <div class="lang" data-lang-switch></div>
+    </div>
+  </div>
+</header>
+<main class="seite">
+  <div class="seite-head"><span class="eyebrow">racingkalender</span><h2 id="seite-title"></h2></div>
+  <div id="seite-body"></div>
+</main>
+<footer class="app-foot"><a href="/static/impressum.html" data-i18n="foot.imprint"></a> · <a href="/static/datenschutz.html" data-i18n="foot.privacy"></a></footer>
+<script src="/static/auth.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/adminview.js"></script>
+<script src="/static/settings.js"></script>
+<script src="/static/seite.js"></script>
+<script src="/static/kopf.js?v=1"></script>
+<script src="/static/family.js?v=2" data-app="kalender" data-before=".topbar .tb-actions .lang" data-nav=".topbar .kopf" data-head=".topbar .tb-row" defer></script>
+</body>
+</html>

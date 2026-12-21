@@ -56,7 +56,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 window.addEventListener("focus", checkForUpdates);
 
 function applyRole() {
-  $("admin-link").hidden = !state.me.is_admin;
   buildAdminView($("admin-view"), state.me, loadEvents);
   $("admin-hint").hidden = !canCreate(state.me);
 }
@@ -390,10 +389,6 @@ for (const b of $("event-dialog").querySelectorAll("[data-status]")) {
 }
 
 /* ---------- Gruppen ---------- */
-$("btn-groups").addEventListener("click", () => {
-  buildGroupsPanel($("groups-panel"), state.groups, reloadAll);
-  $("groups-dialog").showModal();
-});
 $("groups-dialog").querySelector("[data-close]").addEventListener("click", () => $("groups-dialog").close());
 
 /* ---------- Klicks & Ziehen in der Jahresansicht ---------- */
@@ -525,18 +520,11 @@ $("only-mine").addEventListener("change", (e) => {
   render();
 });
 
-$("btn-feed").addEventListener("click", () => openFeedDialog(state.groups));
-
-$("btn-logout").addEventListener("click", async () => {
-  try { await api("POST", "/api/logout"); } finally { location.href = "/login"; }
-});
-
-// Benutzer-Menü oben rechts
-// Kopf: Name und „Abmelden“ stehen direkt im Kopf (wie racedat und race-tracker), kein Aufklappmenü mehr
+// Kopf (So geht's, Gruppen, Kalender-Abo, Einstellungen, Verwaltung, Name, Abmelden): kopf.js, jeder Punkt eine eigene Seite
 
 
 setupIntro("desktop", { banner: $("intro"), thumb: $("intro-thumb"), play: $("intro-play"), close: $("intro-close"),
-  buttons: [$("btn-intro")], dialog: $("video-dialog"), player: $("video-player") });
+  buttons: [], dialog: $("video-dialog"), player: $("video-player") });
 
 /* ---------- Sprache: Texte, die das Skript selbst setzt ---------- */
 function applyTexts() {
@@ -565,13 +553,10 @@ document.addEventListener("i18n", () => {
 (async function init() {
   [state.me] = await Promise.all([api("GET", "/api/me"), textsReady]);
   state.year = state.me.year;
-  $("username").textContent = state.me.username;
   if (state.me.guest) {                                          // ohne Konto: nur ansehen
     await loadGuestCfg();
-    for (const id of ["btn-groups", "btn-feed", "only-mine-label"]) $(id).hidden = true;
-    document.querySelector(".usermenu").hidden = true;
+    $("only-mine-label").hidden = true;
     document.querySelector(".tb-filters .status-legend").hidden = true;
-    $("btn-login").hidden = false;
     authLinks();
     $("guest-top").hidden = false;
     document.querySelector("#event-dialog .status-buttons").hidden = true;

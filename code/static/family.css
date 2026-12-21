@@ -17,4 +17,28 @@
 .fam-pop small{grid-column:2;font-size:13px;color:#4A5059;line-height:1.35}
 .fam-pop em{font:500 10.5px/1 "JetBrains Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--c);margin-left:8px}
 @media (max-width:640px){.fam{margin-left:4px}.fam-btn{padding:0 5px;gap:4px}.fam-pop{width:auto}}
-@media print{.fam{display:none}}
+/* Menü-Knopf, wenn die Navigation nicht in die Kopfzeile passt (family.js setzt html.fam-compact) */
+.fam-burger{display:none}
+.fam-head{position:relative}
+html:not(.fam-compact) .fam-nav{flex-wrap:nowrap !important}
+html:not(.fam-compact) .fam-nav>*{white-space:nowrap}
+.fam-head .lang{white-space:nowrap}
+html.fam-compact .fam-burger{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:0 -6px 0 2px;padding:0;background:none;border:0;color:#0F1115;cursor:pointer}
+.fam-burger span,.fam-burger span::before,.fam-burger span::after{content:"";display:block;position:relative;width:20px;height:2px;background:currentColor;transition:transform .2s,background .2s}
+.fam-burger span::before{position:absolute;top:-6px}
+.fam-burger span::after{position:absolute;top:6px}
+.fam-menu .fam-burger span{background:transparent}
+.fam-menu .fam-burger span::before{transform:translateY(6px) rotate(45deg)}
+.fam-menu .fam-burger span::after{transform:translateY(-6px) rotate(-45deg)}
+html.fam-compact:not(.fam-menu) .fam-nav:not(#nav){display:none !important}
+html.fam-compact.fam-menu .fam-nav{display:flex !important;position:absolute;z-index:9000;top:100%;left:0;right:0;width:auto;height:auto;max-height:none;margin:0;
+  flex-direction:column;align-items:stretch;gap:0;overflow:visible;background:rgba(255,255,255,.98);border-bottom:1px solid #C3C9D1;
+  box-shadow:0 12px 32px rgba(15,17,21,.35);padding:4px 0 10px}
+html.fam-compact.fam-menu .fam-nav>a,html.fam-compact.fam-menu .fam-nav>button,html.fam-compact.fam-menu .fam-nav>form>button{display:block;width:100%;margin:0 !important;padding:14px 20px !important;
+  font-size:15px !important;text-align:left;border:0;border-bottom:1px solid #F1F3F5;border-radius:0;box-shadow:none;background:none;box-sizing:border-box;white-space:nowrap}
+html.fam-compact.fam-menu .fam-nav>form{display:block !important;margin:0 !important}
+html.fam-compact.fam-menu .fam-nav>a[href^="/login"]{width:auto;margin:10px 16px 0 !important;padding:12px 16px !important;text-align:center;border:0;background:#0F1115 !important;color:#fff !important}
+html.fam-compact.fam-menu .fam-nav>a.active,html.fam-compact.fam-menu .fam-nav>a.on{box-shadow:inset 3px 0 0 currentColor !important}
+html.fam-compact.fam-menu .fam-nav>span,html.fam-compact.fam-menu .fam-nav>.hd-user,html.fam-compact.fam-menu .fam-nav>.tb-user{display:block !important;max-width:none !important;padding:12px 20px 4px !important;
+  font:12px "JetBrains Mono",ui-monospace,monospace !important;color:#4A5059}
+@media print{.fam{display:none}.fam-burger{display:none}}

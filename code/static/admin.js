@@ -537,14 +537,10 @@ setInterval(() => {
   loadUsers().catch(() => {});
 }, LIVE_MS);
 
-$("btn-logout").addEventListener("click", async () => {
-  try { await api("/api/logout", { method: "POST" }); } finally { location.href = "/login"; }
-});
 
 // Sprachwechsel: alles, was das Skript gezeichnet hat, neu aufbauen
 document.addEventListener("i18n", () => {
   if (!me) return;
-  $("username").textContent = t("admin.me", { name: me.username });
   fillActions();
   loadUsers().catch(() => {});
   loadRefs().catch(() => {});
@@ -555,7 +551,6 @@ document.addEventListener("i18n", () => {
 
 (async function init() {
   [me] = await Promise.all([api("/api/me"), textsReady]);
-  $("username").textContent = t("admin.me", { name: me.username });
   fillActions();
   await loadUsers();
   await loadRefs();

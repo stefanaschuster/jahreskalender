@@ -4,23 +4,9 @@
 (function () {
   let dlg = null;
 
-  function open() {
-    const mobile = document.body.classList.contains("m");
+  // Inhalt der Einstellungen in body (Seite /einstellungen oder Dialog auf dem Handy)
+  function fill(body, again) {
     const me = currentMe();
-    if (!me || me.guest) return;
-    if (!dlg) {
-      dlg = el("dialog", mobile ? "sheet feed-dlg" : "wide feed-dlg");
-      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-      document.body.append(dlg);
-    }
-    const body = el("div", mobile ? "sheet-body" : "dlg");
-    const head = el("header");
-    head.append(el("h2", null, t("settings.title")));
-    const close = el("button", mobile ? "btn m-close" : "btn icon", mobile ? t("btn.close") : "✕");
-    close.type = "button";
-    close.setAttribute("aria-label", t("btn.close"));
-    close.addEventListener("click", () => dlg.close());
-    if (!mobile) head.append(close);
     const label = el("label", "toggle settings-row");
     const cb = el("input");
     cb.type = "checkbox";
@@ -42,16 +28,42 @@
       msg.hidden = false;
       cb.disabled = false;
     });
-    body.append(head, label, el("p", "muted small", t("settings.show_marks_hint")), msg, bulkSection());
+    body.append(label, el("p", "muted small", t("settings.show_marks_hint")), msg, bulkSection(again));
+  }
+
+  function open() {
+    const mobile = document.body.classList.contains("m");
+    const me = currentMe();
+    if (!me || me.guest) return;
+    if (!dlg) {
+      dlg = el("dialog", mobile ? "sheet feed-dlg" : "wide feed-dlg");
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      document.body.append(dlg);
+    }
+    const body = el("div", mobile ? "sheet-body" : "dlg");
+    const head = el("header");
+    head.append(el("h2", null, t("settings.title")));
+    const close = el("button", mobile ? "btn m-close" : "btn icon", mobile ? t("btn.close") : "✕");
+    close.type = "button";
+    close.setAttribute("aria-label", t("btn.close"));
+    close.addEventListener("click", () => dlg.close());
+    if (!mobile) head.append(close);
+    body.append(head);
+    fill(body, open);
     if (mobile) body.append(close);
     dlg.replaceChildren(body);
     if (!dlg.open) dlg.showModal();
     document.activeElement?.blur();
   }
+  // Seite /einstellungen: Inhalt direkt in einen Container
+  window.settingsPanel = function settingsPanel(container) {
+    const again = () => { container.replaceChildren(); fill(container, again); };
+    again();
+  };
 
   /* Sichtbarkeit aller eigenen Termine auf einmal setzen (öffentlich / Crew / privat).
      Läuft Termin für Termin über die normale Änderung – gleiche Rechte- und Markierungsregeln wie beim Bearbeiten. */
-  function bulkSection() {
+  function bulkSection(again) {
     const st = typeof state !== "undefined" ? state : null;
     const box = el("section", "bulk-vis");
     box.append(el("h3", null, t("bulk.title")));
@@ -92,11 +104,11 @@
         } catch (ex) { failed++; lastErr = ex.message; }
       }
       if (typeof loadEvents === "function") await loadEvents().catch(() => {});
-      open();                                            // Dialog mit neuer Verteilung neu aufbauen
-      const again = dlg.querySelector(".bulk-vis");
+      again();                                           // mit neuer Verteilung neu aufbauen
+      const box2 = document.querySelector(".bulk-vis");
       const out = el("p", failed ? "error" : "muted small",
         failed ? t("bulk.partial", { ok, failed, err: lastErr }) : t("bulk.done", { n: ok }));
-      again?.append(out);
+      box2?.append(out);
     });
     box.append(row, msg);
     return box;

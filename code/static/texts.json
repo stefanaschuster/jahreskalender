@@ -531,7 +531,13 @@
   "bulk.partial": "{ok} umgestellt, {failed} nicht möglich ({err}).",
   "app.name": "racingkalender",
   "ev.trackmap_alt": "Streckenkarte {track}",
-  "ev.trackmap_link": "Streckenkarte auf racedat"
+  "ev.trackmap_link": "Streckenkarte auf racedat",
+  "legal.eyebrow": "Rechtliches",
+  "page.eb.intro": "Erklärvideo",
+  "page.eb.groups": "Crews",
+  "page.eb.feed": "Termine im eigenen Kalender",
+  "page.eb.settings": "Konto",
+  "page.eb.orgs": "Eventmanager"
  },
  "en": {
   "app.title_year": "racingkalender {year}",
@@ -1065,6 +1071,12 @@
   "bulk.partial": "{ok} changed, {failed} not possible ({err}).",
   "app.name": "racingkalender",
   "ev.trackmap_alt": "Track map {track}",
-  "ev.trackmap_link": "Track map on racedat"
+  "ev.trackmap_link": "Track map on racedat",
+  "legal.eyebrow": "Legal",
+  "page.eb.intro": "Video guide",
+  "page.eb.groups": "Crews",
+  "page.eb.feed": "Events in your own calendar",
+  "page.eb.settings": "Account",
+  "page.eb.orgs": "Event manager"
  }
 }
