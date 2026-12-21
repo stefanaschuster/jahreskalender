@@ -132,15 +132,18 @@
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
     }
     // Passt alles in eine Zeile? Dazu kurz ohne Menü-Modus messen (ohne Neuzeichnen dazwischen).
-    // Stufen: normal → eng (Name ausblenden, weniger Abstand) → Menü-Knopf. Menüpunkte bleiben stehen, solange es irgendwie passt.
+    // Stufen: normal → eng (Name ausblenden, weniger Abstand) → noch enger (kleinere Schrift) → Menü-Knopf. Menüpunkte bleiben stehen, solange es irgendwie passt.
     function fit() {
       const was = root.classList.contains("fam-compact");
       const over = () => nav.scrollWidth > nav.clientWidth + 2 || head.scrollWidth > head.clientWidth + 2
         || head.scrollHeight > head.clientHeight + 2 || head.getBoundingClientRect().height > 76;
-      root.classList.remove("fam-compact", "fam-tight");
+      root.classList.remove("fam-compact", "fam-tight", "fam-tighter");
       if (over()) {
         root.classList.add("fam-tight");
-        if (over()) { root.classList.remove("fam-tight"); root.classList.add("fam-compact"); }
+        if (over()) {
+          root.classList.add("fam-tighter");
+          if (over()) { root.classList.remove("fam-tight", "fam-tighter"); root.classList.add("fam-compact"); }
+        }
       }
       if (was && !root.classList.contains("fam-compact")) { root.classList.remove("fam-menu"); document.body.classList.remove("nav-open"); }
     }

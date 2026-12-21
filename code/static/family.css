@@ -21,6 +21,9 @@
 html.fam-tight .fam-nav .hd-user,html.fam-tight .fam-nav .tb-user{display:none !important}
 html.fam-tight .fam-nav>a,html.fam-tight .fam-nav>button,html.fam-tight .fam-nav>form>button{padding-left:8px !important;padding-right:8px !important}
 html.fam-tight .fam-nav{gap:0 !important}
+html.fam-tighter .fam-nav>a,html.fam-tighter .fam-nav>button,html.fam-tighter .fam-nav>form>button{padding-left:6px !important;padding-right:6px !important;font-size:13.5px !important}
+html.fam-tighter .fam-head .fam{margin-left:4px !important}
+html.fam-tighter .fam-head .lang{margin-left:6px !important}
 /* Menü-Knopf, wenn die Navigation nicht in die Kopfzeile passt (family.js setzt html.fam-compact) */
 .fam-burger{display:none}
 .fam-head{position:relative}
