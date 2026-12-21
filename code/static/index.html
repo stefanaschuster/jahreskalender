@@ -22,19 +22,16 @@
     </nav>
     <div class="tb-actions">
       <button class="btn ghost" id="btn-intro" data-i18n="intro.btn" hidden></button>
-      <a class="btn primary" id="btn-login" href="/login/racedat" data-auth="login" data-i18n="btn.login" hidden></a>
-      <a class="btn" id="btn-register" href="#" data-auth="register" data-i18n="btn.register" hidden></a>
-      <a class="btn" id="admin-link" href="/admin" data-i18n="top.admin" hidden></a>
       <button class="btn" id="btn-groups" data-i18n="top.groups"></button>
       <button class="btn" id="btn-feed" data-i18n="feed.title" data-i18n-attr="title:feed.btn_title"></button>
-      <div class="usermenu">
-        <button class="btn" id="btn-user" aria-haspopup="true" aria-expanded="false"><span id="username"></span> <span aria-hidden="true">▾</span></button>
-        <div class="menu" id="user-menu" hidden>
-          <button type="button" id="btn-settings" data-i18n="settings.title"></button>
-          <a href="/?ansicht=mobil" data-i18n="top.mobile"></a>
-          <button type="button" id="btn-logout" data-i18n="btn.logout"></button>
-        </div>
+      <button type="button" class="btn" id="btn-settings" data-i18n="settings.title"></button>
+      <a class="btn" id="admin-link" href="/admin" data-i18n="top.admin" hidden></a>
+      <div class="usermenu" id="user-menu">
+        <span class="tb-user" id="username"></span>
+        <button type="button" class="btn" id="btn-logout" data-i18n="btn.logout"></button>
       </div>
+      <a class="btn primary" id="btn-login" href="/login/racedat" data-auth="login" data-i18n="btn.login" hidden></a>
+      <a class="btn" id="btn-register" href="#" data-auth="register" data-i18n="btn.register" hidden></a>
       <div class="lang" data-lang-switch></div>
     </div>
   </div>
@@ -63,7 +60,7 @@
   <section id="year-view" class="year" data-i18n-attr="aria-label:top.year_view"></section>
   <section id="week-view" class="week" data-i18n-attr="aria-label:top.week_view" hidden></section>
 </main>
-<footer class="app-foot"><a href="/static/impressum.html" data-i18n="foot.imprint"></a> · <a href="/static/datenschutz.html" data-i18n="foot.privacy"></a></footer>
+<footer class="app-foot"><a href="/?ansicht=mobil" data-i18n="top.mobile"></a> · <a href="/static/impressum.html" data-i18n="foot.imprint"></a> · <a href="/static/datenschutz.html" data-i18n="foot.privacy"></a></footer>
 
 <dialog id="event-dialog">
   <form method="dialog" class="dlg">

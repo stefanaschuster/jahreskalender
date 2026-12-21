@@ -532,14 +532,8 @@ $("btn-logout").addEventListener("click", async () => {
 });
 
 // Benutzer-Menü oben rechts
-function setUserMenu(open) {
-  $("user-menu").hidden = !open;
-  $("btn-user").setAttribute("aria-expanded", String(open));
-}
-$("btn-user").addEventListener("click", (e) => { e.stopPropagation(); setUserMenu($("user-menu").hidden); });
-$("user-menu").addEventListener("click", () => setUserMenu(false));
-document.addEventListener("click", (e) => { if (!e.target.closest(".usermenu")) setUserMenu(false); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("user-menu").hidden) setUserMenu(false); });
+// Kopf: Name und „Abmelden“ stehen direkt im Kopf (wie racedat und race-tracker), kein Aufklappmenü mehr
+
 
 setupIntro("desktop", { banner: $("intro"), thumb: $("intro-thumb"), play: $("intro-play"), close: $("intro-close"),
   buttons: [$("btn-intro")], dialog: $("video-dialog"), player: $("video-player") });

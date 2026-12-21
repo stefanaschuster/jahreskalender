@@ -700,8 +700,8 @@ function syncManagerMenu() {
   if (b) { b.textContent = t("ref.my_organizers"); return; }
   const desktop = $("user-menu"), mobile = $("m-menu");
   if (desktop) {
-    b = el("button", null, t("ref.my_organizers"));
-    desktop.insertBefore(b, $("btn-logout"));
+    b = el("button", "btn", t("ref.my_organizers"));
+    $("btn-settings").before(b);
   } else if (mobile) {
     b = el("button", "m-row", t("ref.my_organizers"));
     mobile.querySelector(".sheet-body").insertBefore(b, $("m-feed"));

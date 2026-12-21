@@ -302,3 +302,11 @@ main.admin .table-wrap, main.admin section > .card, main.admin .box { background
 main.admin table.data th { font: 500 10.5px/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); background: #F6F7F8; }
 .adm-tabs { --app: #5F3DC4; }
 @media (max-width: 640px) { main.admin { padding: 0 16px 32px; } }
+
+/* Kopf wie racedat und race-tracker: Menüpunkte als Text, dann Name (leise) und „Abmelden“, kein Aufklappmenü */
+.tb-actions .usermenu { display: flex; align-items: center; gap: 2px; position: static; }
+.tb-actions .usermenu[hidden] { display: none; }
+.tb-actions .tb-user { font-size: 14px; color: var(--muted); padding: 0 4px 0 8px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-actions .usermenu .btn { background: none !important; border: 0 !important; box-shadow: none; }
+.tb-actions .usermenu:has(#username:empty) { display: none; }
+.tb-actions .fam { margin-left: 0; margin-right: -10px; }
