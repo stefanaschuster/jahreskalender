@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="admin.title">Admin · racingkalender.de</title>
+<title data-i18n="admin.title">Verwaltung · racingkalender</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/brand.css">
 </head>
 <body>
-<header class="topbar">
-  <h1 data-i18n="admin.h1"></h1>
-  <a class="btn" href="/" data-i18n="admin.calendar"></a>
-  <div class="userbox">
-    <span id="username"></span>
-    <button class="btn" id="btn-logout" data-i18n="btn.logout"></button>
-    <div class="lang" data-lang-switch></div>
+<header class="topbar adm-top">
+  <div class="tb-row">
+    <h1 id="title"><a href="/" data-i18n="app.name">racingkalender</a></h1>
+    <div class="tb-actions">
+      <a class="btn" href="/" data-i18n="admin.calendar"></a>
+      <a class="btn on" href="/admin" aria-current="page" data-i18n="top.admin"></a>
+      <span id="username" class="tb-user"></span>
+      <button class="btn" id="btn-logout" data-i18n="btn.logout"></button>
+      <div class="lang" data-lang-switch></div>
+    </div>
   </div>
 </header>
 
@@ -147,5 +150,7 @@
 </dialog>
 
 <script src="/static/admin.js"></script>
+<script src="/static/admintabs.js?v=1" data-root="main.admin" data-sections=":scope > section" data-title="h2" data-app="racingkalender" defer></script>
+<script src="/static/family.js?v=1" data-app="kalender" data-before=".topbar .tb-actions .lang" defer></script>
 </body>
 </html>

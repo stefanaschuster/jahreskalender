@@ -8,6 +8,7 @@ async function loadEvents() {
   const { v } = await api("GET", "/api/version");      // Version vor den Daten holen: verpasst keine Änderung
   [state.events, state.groups] = await Promise.all([fetchEvents(state.me), api("GET", "/api/groups"), loadRefs()]);
   state.version = v;
+  applyTrackParam();
   buildRefFilter($("rf"), state.groups, render);
   hideTip();
   render();
@@ -17,6 +18,17 @@ async function loadEvents() {
 async function reloadAll() {
   await loadEvents();
   if ($("groups-dialog").open) buildGroupsPanel($("groups-panel"), state.groups, reloadAll);
+}
+
+/* Aufruf aus racedat oder race-tracker mit ?strecke=<Name>: Streckenfilter auf diese Strecke setzen */
+function applyTrackParam() {
+  const q = new URLSearchParams(location.search), want = normTrack(q.get("strecke"));
+  if (!want) return;
+  const hit = seenRefs("track").find(([, name]) => normTrack(name) === want);
+  refFilter.track = new Set(hit ? [refKey(hit[0])] : []);
+  saveRefFilter();
+  q.delete("strecke");
+  history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
 }
 
 /* Live-Aktualisierung: Versionszähler abfragen, nur bei Änderung neu laden */
@@ -536,7 +548,7 @@ setupIntro("desktop", { banner: $("intro"), thumb: $("intro-thumb"), play: $("in
 function applyTexts() {
   state.holidays = holidays(state.year);
   document.title = t("app.title_year", { year: state.year });
-  $("title").textContent = t("app.title_year", { year: state.year });
+  $("title").replaceChildren(t("app.name"), el("span", "title-year", String(state.year)));
   if (state.me?.guest) {
     $("ev-guest").replaceChildren(guestHint());
     $("guest-top").replaceChildren(authBox(t("guest.top"), "auth-bar"));

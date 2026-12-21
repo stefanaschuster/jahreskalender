@@ -205,6 +205,15 @@ def init_db() -> None:
             for op in ("INSERT", "UPDATE", "DELETE"):
                 con.execute(f"CREATE TRIGGER IF NOT EXISTS ver_{t}_{op.lower()} AFTER {op} ON {t} "
                             f"BEGIN UPDATE meta SET v = v + 1 WHERE k = 'version'; END")
+    _extensions()
+
+
+def _extensions() -> None:
+    """Zusätze mit eigenen Routen, beim Start der App geladen (app.py lässt sich über den Connector nicht ändern):
+    racedatmaps – Streckenkarten aus racedat (/api/trackmaps, /trackmaps/<id>.svg)."""
+    import sys
+    if "app" in sys.modules:                    # nur in der laufenden App, nicht in Hilfsskripten
+        import racedatmaps  # noqa: F401
 
 
 # scrypt: n=2^14, r=8, p=1 -> ~16 MB RAM pro Hash

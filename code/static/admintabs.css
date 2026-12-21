@@ -1,0 +1,12 @@
+/* Zu admintabs.js (eigene Datei wegen Content-Security-Policy der Apps). */
+.adm-head{margin:28px 0 22px}
+.adm-head .eyebrow{display:block;font:500 11px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:#4A5059;margin:0 0 8px}
+.adm-head h1{margin:0;font:700 clamp(36px,5vw,56px)/1.02 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em;color:#0F1115}
+.adm-tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #C3C9D1;margin:0 0 20px}
+.adm-tabs button{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#2E333B;
+  background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:14px 18px 12px;cursor:pointer;border-radius:0}
+.adm-tabs button:hover{color:#0F1115;background:#F1F3F5}
+.adm-tabs button[aria-selected="true"]{color:var(--app,#0F1115);border-bottom-color:var(--app,#0F1115);font-weight:700}
+.adm-tabs button .n{color:#6B717B;margin-left:6px}
+.adm-hidden{display:none!important}
+.adm-title{display:none!important}

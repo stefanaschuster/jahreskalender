@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>racingkalender.de</title>
+<title>racingkalender</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
@@ -13,7 +13,7 @@
 <body>
 <header class="topbar">
   <div class="tb-row">
-    <h1 id="title">racingkalender.de</h1>
+    <h1 id="title">racingkalender</h1>
     <nav class="viewnav" id="weeknav" hidden>
       <button class="btn" id="btn-year" data-i18n="top.year" data-i18n-attr="title:top.year_title"></button>
       <button class="btn icon" id="btn-prev" data-i18n-attr="title:top.prev_week;aria-label:top.prev_week">‹</button>
@@ -24,12 +24,12 @@
       <button class="btn ghost" id="btn-intro" data-i18n="intro.btn" hidden></button>
       <a class="btn primary" id="btn-login" href="/login/racedat" data-auth="login" data-i18n="btn.login" hidden></a>
       <a class="btn" id="btn-register" href="#" data-auth="register" data-i18n="btn.register" hidden></a>
+      <a class="btn" id="admin-link" href="/admin" data-i18n="top.admin" hidden></a>
       <button class="btn" id="btn-groups" data-i18n="top.groups"></button>
       <button class="btn" id="btn-feed" data-i18n="feed.title" data-i18n-attr="title:feed.btn_title"></button>
       <div class="usermenu">
         <button class="btn" id="btn-user" aria-haspopup="true" aria-expanded="false"><span id="username"></span> <span aria-hidden="true">▾</span></button>
         <div class="menu" id="user-menu" hidden>
-          <a id="admin-link" href="/admin" data-i18n="top.admin" hidden></a>
           <button type="button" id="btn-settings" data-i18n="settings.title"></button>
           <a href="/?ansicht=mobil" data-i18n="top.mobile"></a>
           <button type="button" id="btn-logout" data-i18n="btn.logout"></button>
@@ -144,5 +144,6 @@
 <script src="/static/adminview.js"></script>
 <script src="/static/settings.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/family.js?v=1" data-app="kalender" data-before=".topbar .tb-actions .lang" defer></script>
 </body>
 </html>

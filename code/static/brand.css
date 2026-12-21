@@ -249,3 +249,56 @@ body.m .rf > .rf-multi:nth-child(3) { grid-column: 1 / -1; }
 /* Filterzeile ausblenden, solange sie leer ist (Gäste) – sonst bleibt ein leerer Streifen unter dem Kopf */
 .tb-filters:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 .app-foot { padding-left: max(32px, calc((100% - 1216px) / 2)); padding-right: max(32px, calc((100% - 1216px) / 2)); }
+
+/* ===== Auswählbare Schaltflächen (2.12): nicht gewählt weiß mit kräftigem Rand, gewählt in Lila ===== */
+.rf-select, .pf summary { background: #FFFFFF; border: 1px solid #8A9099 !important; color: var(--text); font-weight: 600; }
+.rf-select:hover, .pf summary:hover { border-color: var(--text) !important; }
+.rf-select.on, .pf summary.on, .m-pill.on { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; box-shadow: none !important; }
+.rf-select.on::after, .pf summary.on::after { color: #fff !important; border-color: #fff !important; }
+.cat { background: #FFFFFF; border: 1px solid #8A9099; color: var(--text); font-weight: 600; }
+.cat:not(.off) { box-shadow: inset 0 -3px 0 var(--c); }
+.cat:hover { border-color: var(--text); }
+.cat.off { background: #F1F3F5; border-style: dashed; opacity: .7; }
+.viewsw { border: 1px solid #8A9099; background: #FFFFFF; }
+.viewsw button { color: var(--text); font-weight: 600; }
+.viewsw button + button { border-left: 1px solid #8A9099; }
+.viewsw button[aria-pressed="true"] { background: var(--accent) !important; color: #fff !important; }
+.status-buttons .btn { background: #FFFFFF; border: 1px solid #8A9099; color: var(--text); font-weight: 600; }
+.status-buttons .btn.active { color: #fff !important; box-shadow: none; border-color: transparent; }
+.status-buttons .btn[data-status=""].active { background: #4A5059; }
+.status-buttons .btn.geplant.active { background: #2E333B; }
+.status-buttons .btn.gebucht.active { background: var(--gebucht); }
+.m-seg { border: 1px solid #8A9099; font-weight: 600; }
+.m-seg.active { background: var(--accent); color: #fff !important; border-color: var(--accent); }
+.m-seg.gebucht.active { background: var(--gebucht); border-color: var(--gebucht); }
+.m-seg.geplant.active { background: #2E333B; border-color: #2E333B; }
+
+/* Titel: Name der App, Jahr leiser daneben */
+#title .title-year { margin-left: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+#title a { color: inherit; text-decoration: none; }
+
+/* Streckenkarte aus racedat in den Termindetails */
+.trackmap-fig { flex-basis: 100%; display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; margin: 6px 0 2px;
+  padding: 10px; background: #FFFFFF; border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.trackmap-fig:hover { border-color: var(--text); }
+.trackmap-fig img { width: 150px; height: 96px; object-fit: contain; background: #F6F7F8; }
+.trackmap-cap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.trackmap-cap b { font-size: 16px; }
+.trackmap-cap span { font: 12px/1.3 "JetBrains Mono", ui-monospace, monospace; color: var(--muted); }
+.trackmap-cap .trackmap-link { margin-top: 4px; font-family: inherit; font-size: 13px; font-weight: 600; color: #E8590C; }
+.m .trackmap-fig { grid-template-columns: 110px 1fr; }
+.m .trackmap-fig img { width: 110px; height: 72px; }
+
+/* Verwaltung wie racedat: gleicher Kopf, Reiter, Tabellen auf weißer Fläche */
+.tb-actions .btn.on { color: var(--accent) !important; background: none !important; box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+.tb-actions .tb-user { font-size: 14px; color: var(--muted); padding: 0 6px; }
+main.admin { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 max(32px, calc((100% - 1216px) / 2)) 40px; box-sizing: border-box; }
+main.admin { gap: 0 !important; }
+main.admin > section { margin: 0; padding: 0; }
+main.admin .section-head:not(:has(> :not(h2))) { display: none; }
+main.admin .adm-head { margin-top: 28px; }
+main.admin .section-head { justify-content: flex-end; min-height: 0; margin: 0 0 12px; }
+main.admin .table-wrap, main.admin section > .card, main.admin .box { background: #FFFFFF; border: 1px solid var(--line); }
+main.admin table.data th { font: 500 10.5px/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); background: #F6F7F8; }
+.adm-tabs { --app: #5F3DC4; }
+@media (max-width: 640px) { main.admin { padding: 0 16px 32px; } }

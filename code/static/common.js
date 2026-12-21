@@ -494,6 +494,34 @@ const refText = (ev) => [ev.series_name, ev.organizer_name, ev.track_name].filte
 const racedatTrackUrl = (name) => (authCfg.racedat
   ? `${authCfg.racedat.replace(/\/+$/, "")}/analyze?track=${encodeURIComponent(name)}` : "");
 
+/* Streckenkarte aus racedat (vom Server abgeholt, /api/trackmaps): Bild und Link zur Karte auf racedat.
+   Zuordnung über den Namen wie in racedat: klein, nur Buchstaben/Ziffern, doppelte Buchstaben einfach. */
+const normTrack = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "").replace(/(.)\1+/g, "$1");
+let trackmapsP = null;
+const trackmaps = () => (trackmapsP ||= fetch("/api/trackmaps").then((r) => (r.ok ? r.json() : { maps: [] }))
+  .then((d) => d.maps || []).catch(() => { trackmapsP = null; return []; }));
+async function trackmapFor(name) {
+  const n = normTrack(name);
+  return n ? (await trackmaps()).find((m) => m.norm === n) : undefined;
+}
+function trackmapFigure(name, container) {
+  const fig = el("a", "trackmap-fig");
+  fig.hidden = true;
+  container.append(fig);
+  trackmapFor(name).then((m) => {
+    if (!m || !fig.isConnected) { fig.remove(); return; }
+    fig.href = m.url; fig.target = "_blank"; fig.rel = "noopener";
+    const img = el("img");
+    img.src = m.img; img.alt = t("ev.trackmap_alt", { track: m.name }); img.loading = "lazy";
+    const cap = el("span", "trackmap-cap");
+    cap.append(el("b", null, m.name), el("span", null, `${(m.length_m / 1000).toLocaleString(i18n.lang === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km`),
+      el("span", "trackmap-link", t("ev.trackmap_link") + " ↗"));
+    fig.append(img, cap);
+    fig.hidden = false;
+    container.hidden = false;
+  });
+}
+
 // Klickbare Verweise auf Rennserie, Veranstalter und Rennstrecke; leer, wenn keins gesetzt ist.
 // withData: dazu „Daten für <Strecke> auf racedat“ (in den Details, nicht in kurzen Listen)
 function refLinks(ev, container, withData = true) {
@@ -515,6 +543,7 @@ function refLinks(ev, container, withData = true) {
     row.append(el("span", "ref-label", t(k.title)), b);
     container.append(row);
   }
+  if (withData && ev.track_name) trackmapFigure(ev.track_name, container);
   const url = withData && typeof ev.track_id === "number" && ev.track_name ? racedatTrackUrl(ev.track_name) : "";
   if (url) {
     const a = el("a", "racedat-link", t("ev.racedat", { track: ev.track_name }));
