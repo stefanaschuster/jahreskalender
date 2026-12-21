@@ -17,6 +17,10 @@
 .fam-pop small{grid-column:2;font-size:13px;color:#4A5059;line-height:1.35}
 .fam-pop em{font:500 10.5px/1 "JetBrains Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--c);margin-left:8px}
 @media (max-width:640px){.fam{margin-left:4px}.fam-btn{padding:0 5px;gap:4px}.fam-pop{width:auto}}
+/* Enge Stufe: Name ausblenden, Menüpunkte rücken zusammen (vor dem Menü-Knopf) */
+html.fam-tight .fam-nav .hd-user,html.fam-tight .fam-nav .tb-user{display:none !important}
+html.fam-tight .fam-nav>a,html.fam-tight .fam-nav>button,html.fam-tight .fam-nav>form>button{padding-left:8px !important;padding-right:8px !important}
+html.fam-tight .fam-nav{gap:0 !important}
 /* Menü-Knopf, wenn die Navigation nicht in die Kopfzeile passt (family.js setzt html.fam-compact) */
 .fam-burger{display:none}
 .fam-head{position:relative}
