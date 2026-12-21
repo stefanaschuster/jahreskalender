@@ -228,11 +228,24 @@ body.m .rf > .rf-multi:nth-child(3) { grid-column: 1 / -1; }
 .m-top h1::before { width: 22px; height: 22px; vertical-align: -4px; margin-right: 8px; }
 
 /* ---------- Einheitlicher Kopf der Racing-Familie ---------- */
-.topbar .tb-row:first-child { min-height: 64px; padding: 0 24px; gap: 20px; }
+.topbar .tb-row { padding-left: max(32px, calc((100% - 1216px) / 2)); padding-right: max(32px, calc((100% - 1216px) / 2)); }
+.topbar .tb-row:first-child { min-height: 64px; gap: 20px; }
 .topbar h1 { font-size: 19px; font-weight: 700; display: flex; align-items: center; }
 .topbar h1::before { width: 30px; height: 30px; background-size: 18px; flex: none; }
 .tb-actions { gap: 2px; }
 .tb-actions .btn:not(.primary), .tb-actions .btn.ghost { background: none; border-color: transparent; color: #2E333B; font-size: 14.5px; font-weight: 500; padding: 9px 12px; }
 .tb-actions .btn:not(.primary):hover { background: #F1F3F5; border-color: transparent; color: #0F1115; }
 .tb-actions .btn.primary { font-size: 14.5px; padding: 9px 16px; margin-left: 6px; }
-.topbar .lang { font: 12px var(--f-mono); opacity: 1; color: #4A5059; margin-left: 8px; }
+.topbar .lang { font: 12px var(--f-mono); opacity: 1; color: #4A5059; margin-left: 18px; }
+.topbar .lang button { padding: 0 3px; }
+/* Registrieren steht im Hinweis-Kasten; im Kopf wie bei racedat und race-tracker nur „Anmelden“ */
+.tb-actions #btn-register { display: none !important; }
+
+/* Gleiches Raster wie racedat: Inhalt höchstens 1280 px breit, 32 px Rand, linke Kante bündig mit dem Logo */
+.year { padding: 0 max(32px, calc((100% - 1216px) / 2)) 24px; }
+.intro { margin: 16px max(32px, calc((100% - 1216px) / 2)) 0; }
+.legal { margin-left: max(32px, calc((100% - 1216px) / 2)); margin-right: auto; }
+@media (max-width: 640px) { .topbar .tb-row { padding-left: 16px; padding-right: 16px; } .year { padding: 0 16px 24px; } .intro { margin: 12px 16px 0; } }
+/* Filterzeile ausblenden, solange sie leer ist (Gäste) – sonst bleibt ein leerer Streifen unter dem Kopf */
+.tb-filters:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+.app-foot { padding-left: max(32px, calc((100% - 1216px) / 2)); padding-right: max(32px, calc((100% - 1216px) / 2)); }
