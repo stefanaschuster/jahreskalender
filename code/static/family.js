@@ -35,6 +35,8 @@
     const st = document.createElement("link");
     st.rel = "stylesheet";
     st.href = CSS_HREF;
+    // Erst mit geladener family.css lässt sich messen, ob die Navigation passt
+    st.addEventListener("load", () => document.dispatchEvent(new Event("fam-css")));
     document.head.appendChild(st);
     const box = document.createElement("div");
     box.className = "fam";
@@ -154,6 +156,8 @@
     document.addEventListener("i18n", later);
     new MutationObserver(later).observe(nav, { childList: true, subtree: true, characterData: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+    document.addEventListener("fam-css", later);
+    window.addEventListener("load", later);
   }
 
   /* Gemeinsamer Abgleich von Streckennamen (wie racedat: klein, nur Buchstaben/Ziffern, doppelte Buchstaben einfach). */
