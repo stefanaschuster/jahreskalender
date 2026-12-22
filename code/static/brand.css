@@ -399,10 +399,11 @@ main.admin table#users td:nth-child(2) { max-width: 220px; overflow: hidden; tex
 main.admin table#users td:nth-child(3) { white-space: normal; min-width: 130px; max-width: 220px; }
 main.admin table#users th:nth-child(-n+3) { white-space: nowrap; }
 
-/* Abschlusslinie des Kopfs in der App-Farbe, links als Zielflagge auslaufend (in allen drei Racing-Apps gleich) */
-.topbar { position: relative; }
-.topbar .tb-filters { padding-bottom: 14px; }
-.topbar::after, .m-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 6px; pointer-events: none;
-  background: linear-gradient(90deg, transparent 0, transparent min(12%, 140px), var(--accent) min(55%, 640px)),
-    repeating-conic-gradient(#FFFFFF 0 25%, #0F1115 0 50%) 0 0 / 6px 6px;
+/* Abschlusslinie des Kopfs in der App-Farbe, nach rechts ins Zielflaggen-Muster übergehend (in allen drei Racing-Apps gleich);
+   direkt unter der Kopfzeile, die Filterzeile steht darunter */
+.topbar .tb-row:first-child { position: relative; }
+.topbar .tb-filters { border-top-color: transparent; }
+.topbar .tb-row:first-child::after, .m-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 6px; pointer-events: none;
+  background: linear-gradient(270deg, transparent 0, transparent min(12%, 140px), var(--accent) min(55%, 640px)),
+    repeating-conic-gradient(#FFFFFF 0 25%, #0F1115 0 50%) 100% 0 / 6px 6px;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
