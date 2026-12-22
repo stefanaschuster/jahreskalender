@@ -398,3 +398,11 @@ main.admin table#users th { white-space: normal; line-height: 1.35; vertical-ali
 main.admin table#users td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 main.admin table#users td:nth-child(3) { white-space: normal; min-width: 130px; max-width: 220px; }
 main.admin table#users th:nth-child(-n+3) { white-space: nowrap; }
+
+/* Abschlusslinie des Kopfs in der App-Farbe, links als Zielflagge auslaufend (in allen drei Racing-Apps gleich) */
+.topbar { position: relative; }
+.topbar .tb-filters { padding-bottom: 14px; }
+.topbar::after, .m-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 6px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0, transparent min(12%, 140px), var(--accent) min(55%, 640px)),
+    repeating-conic-gradient(#FFFFFF 0 25%, #0F1115 0 50%) 0 0 / 6px 6px;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
