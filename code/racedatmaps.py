@@ -26,9 +26,9 @@ from fastapi.responses import JSONResponse
 
 from app import RACEDAT_URL, app, err
 
-RACEDAT = RACEDAT_URL or "https://racedat.instant-run.com"
+RACEDAT = RACEDAT_URL or "https://racedat.de"
 EVERY_S = 15 * 60
-UA = "racingkalender (+https://jahresplaner.instant-run.com)"
+UA = "racingkalender (+https://racingkalender.de)"
 _maps: list = []
 _svgs: dict = {}
 _lock = threading.Lock()

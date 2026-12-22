@@ -9,11 +9,11 @@
   const APP = (me && me.dataset.app) || "";
   const BEFORE = (me && me.dataset.before) || "";
   const APPS = [
-    { key: "racedat", name: "racedat", color: "#E8590C", url: "https://racedat.instant-run.com/",
+    { key: "racedat", name: "racedat", color: "#E8590C", url: "https://racedat.de/",
       de: "Rundendaten analysieren und vergleichen", en: "Analyse and compare lap data" },
     { key: "tracker", name: "race-tracker", color: "#0B7285", url: "https://race-tracker.instant-run.com/",
       de: "Rennen live per GPS verfolgen", en: "Follow races live via GPS" },
-    { key: "kalender", name: "racingkalender", color: "#5F3DC4", url: "https://jahresplaner.instant-run.com/",
+    { key: "kalender", name: "racingkalender", color: "#5F3DC4", url: "https://racingkalender.de/",
       de: "Trackdays und Rennen mit der Crew planen", en: "Plan trackdays and races with your crew" },
   ];
   const lang = () => (document.cookie.match(/(?:^|;\s*)ir_lang=(de|en)\b/) || [])[1]
