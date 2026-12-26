@@ -48,4 +48,10 @@ html.fam-compact.fam-menu .fam-nav>a[href^="/login"]{width:auto;margin:10px 16px
 html.fam-compact.fam-menu .fam-nav>a.active,html.fam-compact.fam-menu .fam-nav>a.on{box-shadow:inset 3px 0 0 currentColor !important}
 html.fam-compact.fam-menu .fam-nav>span,html.fam-compact.fam-menu .fam-nav>.hd-user,html.fam-compact.fam-menu .fam-nav>.tb-user{display:block !important;max-width:none !important;padding:12px 20px 4px !important;
   font:12px "JetBrains Mono",ui-monospace,monospace !important;color:#4A5059}
+/* News-Zähler (family.js) */
+.fam-n{display:inline-block;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#D9480F;color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;letter-spacing:0;text-align:center;vertical-align:1px}
+html.fam-tight .fam-n{margin-left:4px}
+.fam-burger[data-news],#nav-burger[data-news],#m-menu-btn[data-news]{position:relative}
+.fam-burger[data-news]::after,#nav-burger[data-news]::after,#m-menu-btn[data-news]::after{content:attr(data-news);position:absolute;top:3px;right:2px;box-sizing:border-box;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D9480F;color:#fff;font:700 11px/17px Inter,system-ui,sans-serif;text-align:center}
+.fam-menu .fam-burger[data-news]::after,.nav-open #nav-burger[data-news]::after{display:none}
 @media print{.fam{display:none}.fam-burger{display:none}}

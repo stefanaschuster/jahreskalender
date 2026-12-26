@@ -107,7 +107,7 @@
   // Wenn die Navigation nicht in die Kopfzeile passt (Handy, Tablet): Navigation hinter einem Menü-Knopf,
   // Punkte und Sprache bleiben in der Kopfzeile. Gibt es schon einen Menü-Knopf (#nav-burger), wird er benutzt.
   function menu(box, ref) {
-    const nav = me && me.dataset.nav && document.querySelector(me.dataset.nav);
+    let nav = me && me.dataset.nav && document.querySelector(me.dataset.nav);
     const head = me && me.dataset.head && document.querySelector(me.dataset.head);
     if (!nav || !head || head.classList.contains("fam-head")) return;
     nav.classList.add("fam-nav");
@@ -138,7 +138,8 @@
     function fit() {
       const was = root.classList.contains("fam-compact");
       const over = () => nav.scrollWidth > nav.clientWidth + 2 || head.scrollWidth > head.clientWidth + 2
-        || head.scrollHeight > head.clientHeight + 2 || head.getBoundingClientRect().height > 76;
+        || head.scrollHeight > head.clientHeight + 2 || head.getBoundingClientRect().height > 76
+        || ref.getBoundingClientRect().right > head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight) + 4;
       root.classList.remove("fam-compact", "fam-tight", "fam-tighter");
       if (over()) {
         root.classList.add("fam-tight");
@@ -154,8 +155,19 @@
     fit();
     window.addEventListener("resize", later);
     document.addEventListener("i18n", later);
-    new MutationObserver(later).observe(nav, { childList: true, subtree: true, characterData: true });
+    const watch = () => {
+      new MutationObserver(later).observe(nav, { childList: true, subtree: true, characterData: true });
+      new MutationObserver(paintNews).observe(nav, { childList: true, subtree: true });
+    };
+    watch();
+    // Der Kalender baut seine Navigation beim Sprachwechsel neu
+    document.addEventListener("i18n", () => setTimeout(() => {
+      const now = document.querySelector(me.dataset.nav);
+      if (now && now !== nav) { nav = now; nav.classList.add("fam-nav"); watch(); later(); }
+      paintNews();
+    }));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+    paintNews();
     document.addEventListener("fam-css", later);
     window.addEventListener("load", later);
   }
@@ -165,6 +177,48 @@
     apps: APPS,
     norm: (s) => String(s || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "").replace(/(.)\1+/g, "$1"),
   };
+
+  /* News-Zähler am Link „News“ (/news) und, wenn die Navigation eingeklappt ist, am Menü-Knopf.
+     Angemeldet zählt der Stand im racedat-Konto (gilt in allen drei Apps), sonst merkt es sich der Browser je App. */
+  const NEWS_KEY = "racedat-news", NEWS_API = APP === "racedat" ? "/news/api/list" : "/api/news";
+  let news = null;
+  const seenHere = () => { try { return JSON.parse(localStorage.getItem(NEWS_KEY)) || []; } catch { return []; } };
+  const unread = () => news ? news.posts.filter((p) => !(news.read || []).includes(p)
+    && !((APP === "racedat" || !news.read) && seenHere().includes(p))).length : 0;
+  function paintNews() {
+    const n = unread(), label = lang() === "en" ? n + " new" : n + " neu";
+    for (const a of document.querySelectorAll('.fam-nav a[href="/news"], a.m-row[href="/news"]')) {
+      let s = a.querySelector(".fam-n");
+      if (!n) { if (s) s.remove(); continue; }
+      if (!s) { s = document.createElement("span"); s.className = "fam-n"; a.append(s); }
+      if (s.textContent !== String(n)) s.textContent = n;
+      if (s.title !== label) { s.title = label; s.setAttribute("aria-label", label); }
+    }
+    for (const b of document.querySelectorAll(".fam-burger, #nav-burger, #m-menu-btn")) {
+      if (n) { if (b.dataset.news !== String(n)) b.dataset.news = n; } else if (b.dataset.news) delete b.dataset.news;
+    }
+  }
+  function loadNews() {
+    if (!APP) return;
+    fetch(NEWS_API).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !Array.isArray(d.posts)) return;
+      news = d;
+      paintNews();
+      // Vor der Anmeldung in diesem Browser Gelesenes ins Konto übernehmen
+      const extra = APP === "racedat" && d.read ? seenHere().filter((p) => d.posts.includes(p) && !d.read.includes(p)) : [];
+      if (extra.length) fetch("/news/api/seen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ posts: extra }) }).catch(() => {});
+    }).catch(() => {});
+  }
+  loadNews();
+  // Zurück von den News oder aus einem anderen Tab: neu zählen
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadNews(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) loadNews(); });
+  document.addEventListener("i18n", () => setTimeout(paintNews));
+  if (APP !== "racedat") document.addEventListener("click", (e) => {
+    if (news && !news.read && e.target.closest('a[href="/news"]')) {
+      try { localStorage.setItem(NEWS_KEY, JSON.stringify(news.posts)); } catch { /* egal */ }
+    }
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();
