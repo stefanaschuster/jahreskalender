@@ -120,30 +120,8 @@ class User(BaseModel):
     racedat: bool = False                # Konto kommt aus racedat (sonst älteres, noch nicht verknüpftes Konto)
 
 
-def ir_admin(request: Request) -> bool:
-    """Admin-Zugang über instant-run: Wer dort in seinem Konto angemeldet ist, dem gibt Caddy diesen Header mit.
-    Er zählt nur, wenn er gleich INSTANTRUN_ADMIN_KEY ist; ohne die Variable ist der Zugang aus."""
-    key = os.environ.get("INSTANTRUN_ADMIN_KEY", "")
-    return bool(key) and hmac.compare_digest(request.headers.get("x-instantrun-admin", "").encode(), key.encode())
-
-
-IR_NAME = "instant-run-admin"            # festes Konto ohne Kennwort, Mail und racedat-Kennung
-
-
 def _user_from_request(request: Request) -> Optional[User]:
-    """Eigene Anmeldung; mit Admin-Zugang über instant-run zusätzlich Admin-Rechte, ohne eigene Anmeldung das feste Konto."""
-    u = _user_from_token(request.cookies.get(COOKIE))
-    if not ir_admin(request):
-        return u
-    if u:
-        return u.model_copy(update={"is_admin": True})
-    q = "SELECT id FROM users WHERE username = ? AND racedat_id IS NULL"
-    with db.connect() as con:
-        row = con.execute(q, (IR_NAME,)).fetchone()
-        if not row:
-            con.execute("INSERT OR IGNORE INTO users (username, pw_hash, is_admin) VALUES (?, '', 1)", (IR_NAME,))
-            row = con.execute(q, (IR_NAME,)).fetchone()
-        return User(id=row["id"], username=IR_NAME, is_admin=True, managed=_managed(con, row["id"]))
+    return _user_from_token(request.cookies.get(COOKIE))
 
 
 def _managed(con, user_id: int) -> list[int]:
@@ -222,10 +200,6 @@ def logout(request: Request, response: Response):
             log(request, u, "logout")
         with db.connect() as con:
             con.execute("DELETE FROM sessions WHERE token = ?", (token,))
-    if ir_admin(request):                                # 307: die Admin-Sitzung beendet instant-run
-        response = RedirectResponse("/_admin/logout", status_code=307)
-        response.delete_cookie(COOKIE, path="/")
-        return response
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 
