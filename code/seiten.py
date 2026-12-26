@@ -1,4 +1,4 @@
-"""Eigene Seiten des Kalenders (wie bei racedat statt Dialogen): So geht's, Gruppen, Kalender-Abo,
+"""Eigene Seiten des Kalenders (wie bei racedat statt Dialogen): So geht's, Gruppen, Packliste, Kalender-Abo,
 Einstellungen, Meine Veranstalter. Alle liefern static/seite.html aus; seite.js baut den Inhalt.
 Dazu: Aufrufe von Seiten über <app>.instant-run.com gehen auf die Hauptadresse (PUBLIC_URL in der .env), denn
 Anmeldungen gelten nur pro Adresse – sonst ist man auf der einen angemeldet und auf der anderen nicht.
@@ -19,7 +19,7 @@ def _page():
     return FileResponse(PAGE, headers={"Cache-Control": "no-store"})
 
 
-for _path in ("/so-gehts", "/gruppen", "/abo", "/einstellungen", "/veranstalter"):
+for _path in ("/so-gehts", "/gruppen", "/packliste", "/abo", "/einstellungen", "/veranstalter"):
     app.add_api_route(_path, _page, methods=["GET"], include_in_schema=False)
 
 

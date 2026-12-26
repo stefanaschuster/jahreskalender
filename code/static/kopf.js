@@ -1,4 +1,4 @@
-/* Kopf aller Kalenderseiten (Kalender, So geht's, Gruppen, Kalender-Abo, Einstellungen, Meine Veranstalter, Verwaltung)
+/* Kopf aller Kalenderseiten (Kalender, So geht's, Gruppen, Packliste, Kalender-Abo, Einstellungen, Meine Veranstalter, Verwaltung)
    wie bei racedat: jeder Menüpunkt ist eine eigene Seite, der aktive ist unterstrichen; dann Name und „Abmelden“.
    Füllt .topbar .tb-actions vor dem Sprachumschalter. Braucht nur i18n.js. */
 (function () {
@@ -29,6 +29,7 @@
       nav.append(a);
     } else {
       link("/gruppen", "top.groups");
+      link("/packliste", "pack.title");
       link("/abo", "feed.title");
       link("/einstellungen", "settings.title");
       if (!me.is_admin && (me.managed_organizers || []).length) link("/veranstalter", "ref.my_organizers");

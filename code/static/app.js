@@ -295,6 +295,7 @@ function refreshEventDialog() {
     li.append(el("span", null, p.username), el("span", `chip ${p.status}`, statusText(p.status)));
     ul.append(li);
   }
+  packSection(ev, state.groups, $("ev-pack"));
   $("ev-creator").textContent = ev.creator && !priv ? t("ev.created_by", { name: ev.creator }) : "";
   $("ev-admin").hidden = !ev.can_edit;
 }

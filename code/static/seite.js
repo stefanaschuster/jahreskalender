@@ -1,10 +1,11 @@
 "use strict";
-/* Eigene Seiten des Kalenders statt Dialogen (wie racedat): /so-gehts, /gruppen, /abo, /einstellungen, /veranstalter.
+/* Eigene Seiten des Kalenders statt Dialogen (wie racedat): /so-gehts, /gruppen, /packliste, /abo, /einstellungen, /veranstalter.
    common.js und settings.js erwarten ein globales state wie in app.js. */
 const state = { me: null, year: 2027, events: [], groups: [], holidays: new Map() };
 const PAGES = {
   "/so-gehts": { title: "intro.btn", eyebrow: "page.eb.intro", login: false, show: showIntro },
   "/gruppen": { title: "top.groups", eyebrow: "page.eb.groups", login: true, show: showGroups },
+  "/packliste": { title: "pack.title", eyebrow: "page.eb.pack", login: true, show: (box) => packPage(box) },
   "/abo": { title: "feed.title", eyebrow: "page.eb.feed", login: true, show: (box) => feedPanel(box, state.groups) },
   "/einstellungen": { title: "settings.title", eyebrow: "page.eb.settings", login: true, show: (box) => settingsPanel(box) },
   "/veranstalter": { title: "ref.my_organizers", eyebrow: "page.eb.orgs", login: true, show: showOrganizers },

@@ -25,6 +25,7 @@ const ACTIONS = {
   gruppe_geloescht: "bad",
   gruppe_teilnahme: "edit",
   gruppe_owner: "edit",
+  packliste: "edit",
   passwort_geaendert: "edit",
   passwort_fehlgeschlagen: "bad",
   benutzer_angelegt: "edit",

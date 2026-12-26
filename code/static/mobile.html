@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/static/mobile.css">
 <link rel="stylesheet" href="/static/brand.css">
 <link rel="stylesheet" href="/static/settings.css">
+<link rel="stylesheet" href="/static/packliste.css">
 </head>
 <body class="m">
 <header class="m-top">
@@ -64,6 +65,7 @@
     <p class="muted" id="m-user"></p>
     <button class="m-row" id="m-intro-btn" data-i18n="intro.menu" hidden></button>
     <button class="m-row" id="m-groups-btn"><span data-i18n="groups.title"></span> <span class="muted" id="m-groups-count"></span></button>
+    <a class="m-row" id="m-pack" href="/packliste" data-i18n="pack.title"></a>
     <label class="m-row" id="m-only-mine-row"><span data-i18n="m.only_mine"></span><input type="checkbox" id="m-only-mine"></label>
     <a class="m-row" id="m-admin" href="/admin" data-i18n="top.admin" hidden></a>
     <button class="m-row" id="m-feed" data-i18n="feed.title"></button>
@@ -106,6 +108,7 @@
     <div id="d-guest" hidden></div>
     <div class="m-status" id="d-status"></div>
     <div id="d-people"></div>
+    <div id="d-pack" class="pack-box" hidden></div>
     <p class="muted small" id="d-creator"></p>
     <div class="m-actions" id="d-actions" hidden>
       <button class="btn" id="d-edit" data-i18n="btn.edit"></button>
@@ -139,6 +142,7 @@
 <script src="/static/common.js"></script>
 <script src="/static/adminview.js"></script>
 <script src="/static/settings.js"></script>
+<script src="/static/packliste.js"></script>
 <script src="/static/mobile.js"></script>
 <script src="/static/family.js?v=2" data-app="kalender" data-before=".m-top .lang" defer></script>
 </body>

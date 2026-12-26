@@ -211,10 +211,12 @@ def init_db() -> None:
 def _extensions() -> None:
     """Zusätze mit eigenen Routen, beim Start der App geladen (app.py lässt sich über den Connector nicht ändern):
     racedatmaps – Streckenkarten aus racedat (/api/trackmaps, /trackmaps/<id>.svg);
-    seiten – eigene Seiten statt Dialoge (/so-gehts, /gruppen, /abo, /einstellungen, /veranstalter)."""
+    packliste – Packliste je Gruppe (/api/packing, /api/events/<id>/packing);
+    seiten – eigene Seiten statt Dialoge (/so-gehts, /gruppen, /packliste, /abo, /einstellungen, /veranstalter)."""
     import sys
     if "app" in sys.modules:                    # nur in der laufenden App, nicht in Hilfsskripten
         import racedatmaps  # noqa: F401
+        import packliste  # noqa: F401
         import seiten  # noqa: F401
 
 

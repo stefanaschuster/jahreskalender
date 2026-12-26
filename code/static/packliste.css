@@ -1,0 +1,35 @@
+/* Packliste: Bereich in den Termin-Details und Seite /packliste */
+.pack-box { display: flex; flex-direction: column; gap: 8px; }
+.pack-box[hidden] { display: none; }
+.pack { border: 1px solid var(--line); border-left: 4px solid var(--c); padding: 0 12px; }
+.pack summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; }
+.pack summary::-webkit-details-marker { display: none; }
+.pack summary strong { min-width: 0; overflow-wrap: anywhere; }
+.pack summary::after { content: "▾"; color: var(--muted); }
+.pack[open] summary::after { content: "▴"; }
+.pack summary .gp-dot { display: none; }
+.pack-count { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.pack-count.full { color: var(--gebucht); font-weight: 600; }
+.pack > p { margin: 0 0 6px; }
+.pack-items, .pack-edit { list-style: none; margin: 0; padding: 0; }
+.pack-items li, .pack-edit li { border-top: 1px solid var(--line); }
+.pack .pack-items label { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 7px 0; margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
+.pack .pack-items input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
+.pack-name { flex: 1 1 50%; min-width: 0; overflow-wrap: anywhere; }
+.pack-items label.mine .pack-name { font-weight: 600; }
+.pack-who { flex: 0 1 auto; max-width: 50%; text-align: right; font-size: 13px; overflow-wrap: anywhere; }
+.pack-who.none { color: var(--muted); }
+.pack-form { display: flex; gap: 8px; margin: 8px 0; }
+.pack-form input { flex: 1; min-width: 0; }
+.pack > a { display: inline-block; margin: 0 0 10px; color: var(--accent); }
+.pack-page { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.pack-edit li { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.pack-acts { display: flex; gap: 6px; flex: none; }
+.pack-card .pack-form { margin: 4px 0 0; }
+.pack-card { background: var(--surface); }
+.pack-card p { margin: 0; }
+#seite-body > .muted + .btn { margin-top: 12px; }
+body.m .pack .pack-items label { padding: 11px 0; font-size: 15px; }
+body.m .pack .pack-items input { width: 22px; height: 22px; }
+body.m .pack > a { padding: 4px 0; }
+@media (max-width: 640px) { .pack-acts .btn.small { padding: 8px 10px; } .pack-form input { font-size: 16px; } }

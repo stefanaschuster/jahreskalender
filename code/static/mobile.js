@@ -280,6 +280,7 @@ function fillDetail() {
   $("d-status").replaceWith(Object.assign(statusButtons(ev), { id: "d-status" }));
   $("d-status").hidden = isGuest();
   $("d-people").replaceChildren(isGuest() ? "" : people(ev, "m-people"));
+  packSection(ev, state.groups, $("d-pack"));
   $("d-creator").textContent = ev.creator && ev.visibility !== "private" && !isGuest() ? t("ev.created_by", { name: ev.creator }) : "";
   $("d-actions").hidden = !ev.can_edit;
 }
@@ -415,7 +416,7 @@ document.addEventListener("i18n", () => {
   state.year = state.me.year;
   if (state.me.guest) {                                          // ohne Konto: nur ansehen
     await loadGuestCfg();
-    for (const id of ["m-groups-btn", "m-only-mine-row", "m-feed", "m-logout"]) $(id).hidden = true;
+    for (const id of ["m-groups-btn", "m-pack", "m-only-mine-row", "m-feed", "m-logout"]) $(id).hidden = true;
     $("m-login").hidden = false;
     authLinks();
     document.querySelector(".m-legend .status-legend").hidden = true;

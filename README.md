@@ -8,6 +8,7 @@ Eine Codebasis, zwei Betriebsarten: auf **instant-run** (Unix-Socket, gestartet 
 ```
 code/app.py                        FastAPI-Anwendung (Objekt `app`)
 code/db.py                         SQLite-Schema und Passwort-Hashing
+code/packliste.py                  Packliste je Gruppe, Häkchen je Termin (Schema und API)
 code/ics.py                        iCalendar lesen/schreiben (Import, Export, Kalender-Abo)
 code/mail.py                       Mailversand über die Brevo-API
 code/texts.py                      Texte für Server-Seite (Fehler, Mails, Kalender-Abo) aus static/texts.json
