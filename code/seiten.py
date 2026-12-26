@@ -23,6 +23,15 @@ for _path in ("/so-gehts", "/gruppen", "/packliste", "/abo", "/einstellungen", "
     app.add_api_route(_path, _page, methods=["GET"], include_in_schema=False)
 
 
+def _news():
+    """News gibt es einmal für alle Racing-Apps, bei racedat (RACEDAT_URL in der .env)."""
+    base = os.environ.get("RACEDAT_URL", "").strip().rstrip("/")
+    return RedirectResponse(f"{base}/news" if base else "/", status_code=302)
+
+
+app.add_api_route("/news", _news, methods=["GET"], include_in_schema=False)
+
+
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
 
 

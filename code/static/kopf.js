@@ -20,6 +20,7 @@
       a.textContent = t(key);
       nav.append(a);
     };
+    link("/news", "top.news");                            // leitet zu den News auf racedat
     link("/so-gehts", "intro.btn");
     if (me.guest) {
       const a = document.createElement("a");
