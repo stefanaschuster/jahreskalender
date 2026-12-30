@@ -3,7 +3,7 @@
    Einbinden: <script src="/static/family.js" data-app="racedat|tracker|kalender" data-before="CSS-Selektor" defer></script>
    data-before: Element im Kopf, vor dem die Punkte stehen (meist der Sprachumschalter).
    data-nav, data-head (optional): Navigation und Kopf der Seite. Auf dem Handy klappt die Navigation dann hinter einem
-   Menü-Knopf auf, Punkte und Sprache bleiben in der Kopfzeile (wie bei race-tracker). */
+   Menü-Knopf auf, Punkte und Sprache bleiben in der Kopfzeile (wie bei race-tracker). data-always: Menü-Knopf in jeder Breite. */
 (function () {
   const me = document.currentScript;
   const APP = (me && me.dataset.app) || "";
@@ -133,11 +133,13 @@
       });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
     }
+    // Unterkante des Kopfs: Von dort bis zum Bildschirmrand darf das Menü reichen, längere scrollen (family.css)
+    b.addEventListener("click", () => root.style.setProperty("--fam-top", Math.max(0, Math.round(head.getBoundingClientRect().bottom)) + "px"));
     // Passt alles in eine Zeile? Dazu kurz ohne Menü-Modus messen (ohne Neuzeichnen dazwischen).
     // Stufen: normal → eng (Name ausblenden, weniger Abstand) → noch enger (kleinere Schrift) → Menü-Knopf. Menüpunkte bleiben stehen, solange es irgendwie passt.
     function fit() {
       const was = root.classList.contains("fam-compact");
-      const over = () => nav.scrollWidth > nav.clientWidth + 2 || head.scrollWidth > head.clientWidth + 2
+      const over = () => "always" in me.dataset || nav.scrollWidth > nav.clientWidth + 2 || head.scrollWidth > head.clientWidth + 2
         || head.scrollHeight > head.clientHeight + 2 || head.getBoundingClientRect().height > 76
         || ref.getBoundingClientRect().right > head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight) + 4;
       root.classList.remove("fam-compact", "fam-tight", "fam-tighter");

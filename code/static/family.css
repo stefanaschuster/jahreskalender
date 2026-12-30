@@ -38,9 +38,15 @@ html.fam-compact .fam-burger{display:flex;align-items:center;justify-content:cen
 .fam-menu .fam-burger span::before{transform:translateY(6px) rotate(45deg)}
 .fam-menu .fam-burger span::after{transform:translateY(-6px) rotate(-45deg)}
 html.fam-compact:not(.fam-menu) .fam-nav:not(#nav){display:none !important}
-html.fam-compact.fam-menu .fam-nav{display:flex !important;position:absolute;z-index:9000;top:100%;left:0;right:0;width:auto;height:auto;max-height:none;margin:0;
-  flex-direction:column;align-items:stretch;gap:0;overflow:visible;background:rgba(255,255,255,.98);border-bottom:1px solid #C3C9D1;
-  box-shadow:0 12px 32px rgba(15,17,21,.35);padding:4px 0 10px}
+html.fam-compact.fam-menu .fam-nav{display:flex !important;position:absolute;z-index:9000;top:100%;left:0;right:0;width:auto;height:auto;margin:0;
+  /* längeres Menü als Bildschirm: im Menü scrollen, sonst sind die unteren Punkte (Abmelden) nicht erreichbar */
+  max-height:calc(100vh - var(--fam-top,64px));max-height:calc(100dvh - var(--fam-top,64px));box-sizing:border-box;
+  flex-direction:column;align-items:stretch;gap:0;overflow:hidden auto !important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(255,255,255,.98);border-bottom:1px solid #C3C9D1;
+  box-shadow:0 12px 32px rgba(15,17,21,.35);padding:4px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+html.fam-compact.fam-menu .fam-nav>*{flex:none}
+/* race-tracker klappt sein Menü mit body.nav-open auf */
+body.nav-open .fam-nav{max-height:calc(100vh - var(--fam-top,64px)) !important;max-height:calc(100dvh - var(--fam-top,64px)) !important;box-sizing:border-box;overflow:hidden auto !important;overscroll-behavior:contain}
+body.nav-open .fam-nav>*{flex:none}
 html.fam-compact.fam-menu .fam-nav>a,html.fam-compact.fam-menu .fam-nav>button,html.fam-compact.fam-menu .fam-nav>form>button{display:block;width:100%;margin:0 !important;padding:14px 20px !important;
   font-size:15px !important;text-align:left;border:0;border-bottom:1px solid #F1F3F5;border-radius:0;box-shadow:none;background:none;box-sizing:border-box;white-space:nowrap}
 html.fam-compact.fam-menu .fam-nav>form{display:block !important;margin:0 !important}
